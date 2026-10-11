@@ -1,0 +1,382 @@
+{
+  "generated_at": "2026-10-11T23:11:29+00:00",
+  "source": "FastF1 (Formula 1 live-timing archive) via fastf1 python package",
+  "total_laps": 18133,
+  "valid_laps": 15683,
+  "duplicates_removed": 0,
+  "exclusion_rules": {
+    "missing_lap_time": "Lap time not recorded",
+    "first_lap": "Lap 1 (standing start)",
+    "pit_in_lap": "In-lap (driver entered pits)",
+    "pit_out_lap": "Out-lap (driver left pits)",
+    "neutralised": "Safety car / VSC / red flag during lap",
+    "deleted": "Lap deleted by stewards",
+    "inaccurate": "FastF1 marked timing as inaccurate",
+    "slow_outlier": "Slower than 107% of driver's session median"
+  },
+  "exclusions": {
+    "valid": 15683,
+    "neutralised": 577,
+    "pit_in_lap": 572,
+    "pit_out_lap": 515,
+    "first_lap": 333,
+    "deleted": 255,
+    "missing_lap_time": 187,
+    "slow_outlier": 10,
+    "inaccurate": 1
+  },
+  "events": [
+    {
+      "season": 2023,
+      "event_name": "Bahrain Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-03-05",
+      "laps": 1056,
+      "valid_laps": 897,
+      "drivers": 20,
+      "total_race_laps": 57,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 897,
+        "pit_in_lap": 52,
+        "pit_out_lap": 50,
+        "first_lap": 20,
+        "neutralised": 19,
+        "deleted": 17,
+        "missing_lap_time": 1
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Saudi Arabian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-03-19",
+      "laps": 943,
+      "valid_laps": 814,
+      "drivers": 20,
+      "total_race_laps": 50,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 814,
+        "neutralised": 35,
+        "pit_in_lap": 23,
+        "first_lap": 20,
+        "missing_lap_time": 19,
+        "pit_out_lap": 17,
+        "deleted": 15
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Azerbaijan Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-04-30",
+      "laps": 962,
+      "valid_laps": 845,
+      "drivers": 20,
+      "total_race_laps": 51,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 845,
+        "missing_lap_time": 32,
+        "neutralised": 30,
+        "pit_in_lap": 20,
+        "first_lap": 20,
+        "pit_out_lap": 14,
+        "deleted": 1
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Miami Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-05-07",
+      "laps": 1138,
+      "valid_laps": 1071,
+      "drivers": 20,
+      "total_race_laps": 57,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1071,
+        "first_lap": 20,
+        "pit_in_lap": 20,
+        "pit_out_lap": 20,
+        "deleted": 7
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Spanish Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-06-04",
+      "laps": 1312,
+      "valid_laps": 1198,
+      "drivers": 20,
+      "total_race_laps": 66,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1198,
+        "pit_out_lap": 43,
+        "pit_in_lap": 42,
+        "first_lap": 20,
+        "deleted": 9
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Canadian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-06-18",
+      "laps": 1317,
+      "valid_laps": 1118,
+      "drivers": 20,
+      "total_race_laps": 70,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1118,
+        "neutralised": 103,
+        "pit_out_lap": 33,
+        "pit_in_lap": 31,
+        "first_lap": 20,
+        "deleted": 8,
+        "missing_lap_time": 3,
+        "slow_outlier": 1
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Austrian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-07-02",
+      "laps": 1354,
+      "valid_laps": 1105,
+      "drivers": 20,
+      "total_race_laps": 71,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1105,
+        "deleted": 81,
+        "pit_out_lap": 61,
+        "pit_in_lap": 60,
+        "neutralised": 25,
+        "first_lap": 20,
+        "missing_lap_time": 2
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "British Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-07-09",
+      "laps": 971,
+      "valid_laps": 787,
+      "drivers": 20,
+      "total_race_laps": 52,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 787,
+        "neutralised": 98,
+        "pit_in_lap": 25,
+        "pit_out_lap": 21,
+        "first_lap": 20,
+        "deleted": 15,
+        "missing_lap_time": 5
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Hungarian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-07-23",
+      "laps": 1252,
+      "valid_laps": 1142,
+      "drivers": 20,
+      "total_race_laps": 70,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1142,
+        "pit_in_lap": 38,
+        "pit_out_lap": 36,
+        "first_lap": 20,
+        "deleted": 16
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Belgian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-07-30",
+      "laps": 816,
+      "valid_laps": 708,
+      "drivers": 20,
+      "total_race_laps": 44,
+      "weather_available": true,
+      "rain_laps": 98,
+      "exclusions": {
+        "valid": 708,
+        "pit_in_lap": 38,
+        "pit_out_lap": 37,
+        "first_lap": 19,
+        "deleted": 13,
+        "missing_lap_time": 1
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Italian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-09-03",
+      "laps": 957,
+      "valid_laps": 864,
+      "drivers": 19,
+      "total_race_laps": 51,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 864,
+        "pit_in_lap": 26,
+        "pit_out_lap": 25,
+        "first_lap": 19,
+        "deleted": 14,
+        "missing_lap_time": 9
+      }
+    },
+    {
+      "season": 2023,
+      "event_name": "Singapore Grand Prix",
+      "session_name": "Race",
+      "event_date": "2023-09-17",
+      "laps": 1088,
+      "valid_laps": 946,
+      "drivers": 19,
+      "total_race_laps": 62,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 946,
+        "neutralised": 54,
+        "missing_lap_time": 26,
+        "pit_in_lap": 25,
+        "first_lap": 18,
+        "deleted": 10,
+        "pit_out_lap": 7,
+        "slow_outlier": 2
+      }
+    },
+    {
+      "season": 2024,
+      "event_name": "Bahrain Grand Prix",
+      "session_name": "Race",
+      "event_date": "2024-03-02",
+      "laps": 1129,
+      "valid_laps": 1005,
+      "drivers": 20,
+      "total_race_laps": 57,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 1005,
+        "pit_out_lap": 42,
+        "pit_in_lap": 41,
+        "first_lap": 20,
+        "deleted": 19,
+        "missing_lap_time": 2
+      }
+    },
+    {
+      "season": 2024,
+      "event_name": "Saudi Arabian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2024-03-09",
+      "laps": 901,
+      "valid_laps": 799,
+      "drivers": 20,
+      "total_race_laps": 50,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 799,
+        "missing_lap_time": 28,
+        "first_lap": 20,
+        "pit_in_lap": 19,
+        "deleted": 16,
+        "neutralised": 13,
+        "pit_out_lap": 5,
+        "slow_outlier": 1
+      }
+    },
+    {
+      "season": 2024,
+      "event_name": "Australian Grand Prix",
+      "session_name": "Race",
+      "event_date": "2024-03-24",
+      "laps": 998,
+      "valid_laps": 856,
+      "drivers": 19,
+      "total_race_laps": 58,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 856,
+        "neutralised": 47,
+        "pit_in_lap": 36,
+        "pit_out_lap": 36,
+        "first_lap": 19,
+        "missing_lap_time": 3,
+        "deleted": 1
+      }
+    },
+    {
+      "season": 2024,
+      "event_name": "Japanese Grand Prix",
+      "session_name": "Race",
+      "event_date": "2024-04-07",
+      "laps": 907,
+      "valid_laps": 771,
+      "drivers": 20,
+      "total_race_laps": 53,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 771,
+        "pit_in_lap": 37,
+        "pit_out_lap": 35,
+        "missing_lap_time": 31,
+        "first_lap": 18,
+        "deleted": 8,
+        "slow_outlier": 6,
+        "inaccurate": 1
+      }
+    },
+    {
+      "season": 2024,
+      "event_name": "Chinese Grand Prix",
+      "session_name": "Race",
+      "event_date": "2024-04-21",
+      "laps": 1032,
+      "valid_laps": 757,
+      "drivers": 20,
+      "total_race_laps": 56,
+      "weather_available": true,
+      "rain_laps": 0,
+      "exclusions": {
+        "valid": 757,
+        "neutralised": 153,
+        "pit_in_lap": 39,
+        "pit_out_lap": 33,
+        "missing_lap_time": 25,
+        "first_lap": 20,
+        "deleted": 5
+      }
+    }
+  ]
+}

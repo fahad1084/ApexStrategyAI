@@ -1,0 +1,25 @@
+{
+  "train": [
+    "2023 Bahrain Grand Prix (Race)",
+    "2023 Saudi Arabian Grand Prix (Race)",
+    "2023 Azerbaijan Grand Prix (Race)",
+    "2023 Miami Grand Prix (Race)",
+    "2023 Spanish Grand Prix (Race)",
+    "2023 Canadian Grand Prix (Race)",
+    "2023 Austrian Grand Prix (Race)",
+    "2023 British Grand Prix (Race)",
+    "2023 Hungarian Grand Prix (Race)"
+  ],
+  "val": [
+    "2023 Belgian Grand Prix (Race)",
+    "2023 Italian Grand Prix (Race)",
+    "2023 Singapore Grand Prix (Race)"
+  ],
+  "test": [
+    "2024 Bahrain Grand Prix (Race)",
+    "2024 Saudi Arabian Grand Prix (Race)",
+    "2024 Australian Grand Prix (Race)",
+    "2024 Japanese Grand Prix (Race)",
+    "2024 Chinese Grand Prix (Race)"
+  ]
+}

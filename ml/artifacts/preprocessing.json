@@ -1,0 +1,93 @@
+{
+  "feature_contract_version": "1.0",
+  "seq_len": 5,
+  "max_window_span": 10,
+  "step_features": [
+    "lap_delta_s",
+    "tyre_life",
+    "race_progress",
+    "laps_before_target",
+    "track_temp_c",
+    "tyre_life_missing",
+    "track_temp_missing",
+    "compound_soft",
+    "compound_medium",
+    "compound_hard",
+    "compound_intermediate",
+    "compound_wet"
+  ],
+  "context_features": [
+    "tyre_life",
+    "race_progress",
+    "laps_since_last_context",
+    "tyre_life_missing",
+    "new_stint",
+    "compound_soft",
+    "compound_medium",
+    "compound_hard",
+    "compound_intermediate",
+    "compound_wet"
+  ],
+  "scaler": {
+    "step_mean": [
+      1.754409464926887e-11,
+      15.254684448242188,
+      0.5181918740272522,
+      3.284491777420044,
+      34.3499755859375,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "step_std": [
+      0.44194409251213074,
+      9.070171356201172,
+      0.25983911752700806,
+      1.7371625900268555,
+      6.267174243927002,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "ctx_mean": [
+      16.780900955200195,
+      0.5722789168357849,
+      1.090770959854126,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "ctx_std": [
+      9.569504737854004,
+      0.25607484579086304,
+      0.44036000967025757,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "target_mean": -0.12090104818344116,
+    "target_std": 0.6050186157226562
+  },
+  "target": "lap_time_seconds - mean(previous SEQ_LEN valid lap times)",
+  "units": {
+    "lap_time": "seconds",
+    "track_temp": "degC",
+    "tyre_life": "laps"
+  }
+}

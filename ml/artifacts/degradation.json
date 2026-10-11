@@ -1,0 +1,37 @@
+{
+  "formula": "lap_time - driver_median = fuel_progress_coef*progress + offset[c] + deg_per_lap[c]*tyre_life",
+  "fuel_progress_coef_s": -3.054703904282641,
+  "residual_std_s": 0.6533591725786904,
+  "n_laps": 8942,
+  "compounds": {
+    "HARD": {
+      "offset_s": 1.2474957622326932,
+      "deg_per_lap_s": 0.0250174100409446,
+      "n_laps": 5180,
+      "max_tyre_life_observed": 58.0
+    },
+    "MEDIUM": {
+      "offset_s": 1.1658994985536437,
+      "deg_per_lap_s": 0.030509736368062146,
+      "n_laps": 2744,
+      "max_tyre_life_observed": 43.0
+    },
+    "SOFT": {
+      "offset_s": 1.3126595580199776,
+      "deg_per_lap_s": 0.028235750600790713,
+      "n_laps": 1018,
+      "max_tyre_life_observed": 30.0
+    }
+  },
+  "fitted_on": [
+    "2023 Bahrain Grand Prix (Race)",
+    "2023 Saudi Arabian Grand Prix (Race)",
+    "2023 Azerbaijan Grand Prix (Race)",
+    "2023 Miami Grand Prix (Race)",
+    "2023 Spanish Grand Prix (Race)",
+    "2023 Canadian Grand Prix (Race)",
+    "2023 Austrian Grand Prix (Race)",
+    "2023 British Grand Prix (Race)",
+    "2023 Hungarian Grand Prix (Race)"
+  ]
+}

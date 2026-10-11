@@ -1,0 +1,44 @@
+import type {
+  CompareRequest,
+  DriverInfo,
+  EventInfo,
+  Health,
+  LapsResponse,
+  ModelMetrics,
+  PredictionRequest,
+  PredictionResponse,
+  SeasonsResponse,
+  SessionInfo,
+  StrategyComparison,
+  StrategyRunDetail,
+  StrategyRunList,
+  TestPredictions,
+  TrainingHistory,
+} from "../types/api";
+import { API_BASE_URL, request } from "./client";
+
+type Sig = AbortSignal | undefined;
+
+export const api = {
+  health: (signal?: Sig) => request<Health>("/health", { signal }),
+  seasons: (signal?: Sig) => request<SeasonsResponse>("/seasons", { signal }),
+  events: (season: number, signal?: Sig) =>
+    request<{ season: number; events: EventInfo[] }>("/events", { query: { season }, signal }),
+  sessions: (season: number, event: string, signal?: Sig) =>
+    request<{ sessions: SessionInfo[] }>("/sessions", { query: { season, event }, signal }),
+  drivers: (season: number, event: string, session: string, signal?: Sig) =>
+    request<{ drivers: DriverInfo[] }>("/drivers", { query: { season, event, session }, signal }),
+  laps: (season: number, event: string, session: string, driver: string, signal?: Sig) =>
+    request<LapsResponse>("/laps", { query: { season, event, session, driver, limit: 500 }, signal }),
+  predictLapTime: (body: PredictionRequest) =>
+    request<PredictionResponse>("/predictions/lap-time", { method: "POST", body }),
+  compareStrategies: (body: CompareRequest) =>
+    request<StrategyComparison>("/strategies/compare", { method: "POST", body }),
+  listRuns: (signal?: Sig) => request<StrategyRunList>("/strategies", { query: { limit: 50 }, signal }),
+  getRun: (id: string, signal?: Sig) => request<StrategyRunDetail>(`/strategies/${id}`, { signal }),
+  runCsvUrl: (id: string) => `${API_BASE_URL.replace(/\/$/, "")}/strategies/${id}/export.csv`,
+  modelMetrics: (signal?: Sig) => request<ModelMetrics>("/model/metrics", { signal }),
+  trainingHistory: (signal?: Sig) => request<TrainingHistory>("/model/training-history", { signal }),
+  testPredictions: (signal?: Sig) =>
+    request<TestPredictions>("/model/test-predictions", { query: { limit: 600 }, signal }),
+};

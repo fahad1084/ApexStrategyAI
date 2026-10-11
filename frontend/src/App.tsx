@@ -1,0 +1,33 @@
+import { lazy } from "react";
+import { BrowserRouter, Link, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { EmptyState } from "./components/States";
+import { RaceSelectionProvider } from "./hooks/useRaceSelection";
+import { OverviewPage } from "./pages/OverviewPage";
+
+// Chart-heavy pages are code-split so the first load stays small.
+const RaceExplorerPage = lazy(() => import("./pages/RaceExplorerPage").then((m) => ({ default: m.RaceExplorerPage })));
+const PredictionPage = lazy(() => import("./pages/PredictionPage").then((m) => ({ default: m.PredictionPage })));
+const StrategyPage = lazy(() => import("./pages/StrategyPage").then((m) => ({ default: m.StrategyPage })));
+const ModelEvaluationPage = lazy(() => import("./pages/ModelEvaluationPage").then((m) => ({ default: m.ModelEvaluationPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <RaceSelectionProvider>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<OverviewPage />} />
+              <Route path="races" element={<RaceExplorerPage />} />
+              <Route path="predict" element={<PredictionPage />} />
+              <Route path="strategy" element={<StrategyPage />} />
+              <Route path="model" element={<ModelEvaluationPage />} />
+              <Route path="about" element={<AboutPage />} />
+              <Route path="*" element={<EmptyState title="Page not found"><Link to="/">Back to overview</Link></EmptyState>} />
+            </Route>
+          </Routes>
+      </RaceSelectionProvider>
+    </BrowserRouter>
+  );
+}
