@@ -13,6 +13,7 @@ const DriverComparisonPage = lazy(() =>
 const PredictionPage = lazy(() => import("./pages/PredictionPage").then((m) => ({ default: m.PredictionPage })));
 const StrategyPage = lazy(() => import("./pages/StrategyPage").then((m) => ({ default: m.StrategyPage })));
 const ModelEvaluationPage = lazy(() => import("./pages/ModelEvaluationPage").then((m) => ({ default: m.ModelEvaluationPage })));
+const WelcomePage = lazy(() => import("./pages/WelcomePage").then((m) => ({ default: m.WelcomePage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 
 export default function App() {
@@ -28,6 +29,7 @@ export default function App() {
               <Route path="strategy" element={<StrategyPage />} />
               <Route path="model" element={<ModelEvaluationPage />} />
               <Route path="about" element={<AboutPage />} />
+              <Route path="welcome" element={<WelcomePage />} />
               <Route path="*" element={<EmptyState title="Page not found"><Link to="/">Back to overview</Link></EmptyState>} />
             </Route>
           </Routes>

@@ -59,11 +59,13 @@ export function Card({
 }
 
 /** Stat strip: a grid of label/value cells sharing 1px separators. */
-export function StatStrip({ items }: {
+export function StatStrip({ items, columns }: {
   items: { label: string; value: ReactNode; sub?: ReactNode; tone?: "pred" | "good" | "bad" }[];
+  /** Fixed column count (otherwise cells auto-fit at 140px). */
+  columns?: number;
 }) {
   return (
-    <div className="stats">
+    <div className="stats" style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } : undefined}>
       {items.map((it) => (
         <div key={it.label}>
           <span className="lbl">{it.label}</span>

@@ -50,7 +50,7 @@ export function Layout() {
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="wrap">
         <header className="top">
-          <Link className="brand" to="/" aria-label="ApexStrategy AI home">
+          <Link className="brand" to="/welcome" aria-label="ApexStrategy AI home">
             <LogoMark size={30} />
             <Wordmark />
           </Link>
