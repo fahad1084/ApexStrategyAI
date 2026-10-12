@@ -1,0 +1,59 @@
+/* Podium theme — the single source of colour, type and shape tokens (docs/ui-handoff/UI_MIGRATION.md §2).
+   Never hard-code a colour in a component: use these variables, or tokenColor() for SVG attributes. */
+:root {
+  color-scheme: dark;
+
+  /* surfaces and text */
+  --bg: #0B1026;
+  --surface: #131A3A;
+  --sunk: #080C1D;
+  --ink: #F3F0E6;
+  --ink2: #A3A9C4;
+  --line: #283058;
+
+  /* brand */
+  --accent: #E3B755;
+  --accent2: #F6E2A6;
+  --on-accent: #0B1026;
+
+  /* data provenance */
+  --pred: #8FC7FF;
+  --sim: #FF9F6B;
+
+  /* status */
+  --good: #63DDB0;
+  --bad: #FF7A7A;
+
+  /* tyre compounds (intermediate/wet are not in the brief; added from the same family) */
+  --soft: #FF5A5A;
+  --med: #F2C230;
+  --hard: #F3F0E6;
+  --inter: #63DDB0;
+  --wet: #8FC7FF;
+  --on-soft: #0B1026;
+  --on-tyre: #0B1026;
+
+  /* chart series (drivers, plans), in this order */
+  --c1: #8FC7FF;
+  --c2: #E3B755;
+  --c3: #63DDB0;
+  --c4: #D8A6FF;
+
+  /* derived translucent fills */
+  --glow: rgb(227 183 85 / .14);
+  --sheen: rgb(246 226 166 / .14);
+  --shade: rgb(0 0 0 / .18);
+  --band: rgb(243 240 230 / .05);
+
+  /* type */
+  --display: "Saira Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+
+  /* shape */
+  --r-card: 22px;
+  --r-field: 10px;
+  --r-pill: 999px;
+  --gap: 18px;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
