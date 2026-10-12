@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { MetricCard } from "../components/Race";
-import { RaceSelector } from "../components/RaceSelector";
 import { ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -60,7 +59,6 @@ export function OverviewPage() {
 
       <section className="card">
         <h2>Selected race</h2>
-        <RaceSelector />
         {race.sessionInfo && (
           <p className="muted">
             {race.selection.season} {race.selection.event} · {race.sessionInfo.session_name} ·{" "}

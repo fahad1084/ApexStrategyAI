@@ -4,7 +4,6 @@ import { api } from "../api/endpoints";
 import { SERIES } from "../components/Charts";
 import { DriverLapChart, PaceDeltaChart } from "../components/ComparisonCharts";
 import { CompoundBadge, StintBar } from "../components/Race";
-import { RaceSelector } from "../components/RaceSelector";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -59,7 +58,6 @@ export function DriverComparisonPage() {
       </p>
 
       <section className="card">
-        <RaceSelector showDriver={false} />
         {race.drivers.length > 0 && (
           <fieldset className="driver-picker">
             <legend>

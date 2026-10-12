@@ -4,7 +4,6 @@ import { ApiError, toApiError } from "../api/client";
 import { api } from "../api/endpoints";
 import { StrategyLapChart, SERIES } from "../components/Charts";
 import { CompoundBadge, StintBar } from "../components/Race";
-import { RaceSelector } from "../components/RaceSelector";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -113,10 +112,6 @@ export function StrategyPage() {
         Compare simplified one- and two-stop plans by projected race time. Results are the best among the simulated
         candidates <em>under the stated assumptions</em> — not a real-world optimal strategy.
       </p>
-
-      <section className="card">
-        <RaceSelector />
-      </section>
 
       <div className="two-col">
         <section className="card">

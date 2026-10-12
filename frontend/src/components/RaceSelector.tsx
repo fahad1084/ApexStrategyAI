@@ -1,16 +1,15 @@
 import { useRaceSelection } from "../hooks/useRaceSelection";
-import { ErrorState } from "./States";
+import { CircuitLoader } from "./Logo";
 
-/** Season / event / session / driver pickers populated from the API. */
+/** Season / race / session / driver context selectors (top bar). Options come from the API.
+ *  Load errors are shown by the app shell (Layout), not here. */
 export function RaceSelector({ showDriver = true }: { showDriver?: boolean }) {
   const r = useRaceSelection();
   const { selection: s } = r;
 
-  if (r.error && r.seasons.length === 0) return <ErrorState error={r.error} onRetry={r.reload} />;
-
   return (
-    <div className="selector" aria-busy={r.loading}>
-      <label>
+    <div className="ctx" aria-busy={r.loading} aria-label="Race context">
+      <label className="fld">
         <span>Season</span>
         <select
           value={s.season ?? ""}
@@ -24,8 +23,8 @@ export function RaceSelector({ showDriver = true }: { showDriver?: boolean }) {
           ))}
         </select>
       </label>
-      <label>
-        <span>Event</span>
+      <label className="fld">
+        <span>Race</span>
         <select value={s.event ?? ""} onChange={(e) => r.setEvent(e.target.value)} disabled={r.events.length === 0}>
           {r.events.map((e) => (
             <option key={e.event_name} value={e.event_name}>
@@ -35,7 +34,7 @@ export function RaceSelector({ showDriver = true }: { showDriver?: boolean }) {
           ))}
         </select>
       </label>
-      <label>
+      <label className="fld">
         <span>Session</span>
         <select
           value={s.session ?? ""}
@@ -50,7 +49,7 @@ export function RaceSelector({ showDriver = true }: { showDriver?: boolean }) {
         </select>
       </label>
       {showDriver && (
-        <label>
+        <label className="fld">
           <span>Driver</span>
           <select value={s.driver ?? ""} onChange={(e) => r.setDriver(e.target.value)} disabled={r.drivers.length === 0}>
             {r.drivers.map((d) => (
@@ -62,7 +61,7 @@ export function RaceSelector({ showDriver = true }: { showDriver?: boolean }) {
           </select>
         </label>
       )}
-      {r.loading && <span className="spinner small-spinner" role="status" aria-label="Loading options" />}
+      {r.loading && <CircuitLoader size={22} inline label="Loading options" />}
     </div>
   );
 }

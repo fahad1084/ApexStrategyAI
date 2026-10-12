@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ApiError, toApiError } from "../api/client";
 import { api } from "../api/endpoints";
 import { CompoundBadge, MetricCard } from "../components/Race";
-import { RaceSelector } from "../components/RaceSelector";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -66,7 +65,6 @@ export function PredictionPage() {
       </p>
 
       <section className="card">
-        <RaceSelector />
         {laps.loading && <LoadingState label="Loading eligible laps…" />}
         {laps.error && <ErrorState error={laps.error} onRetry={laps.reload} />}
         {laps.data && eligible.length === 0 && (

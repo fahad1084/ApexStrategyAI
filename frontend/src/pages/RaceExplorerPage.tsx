@@ -2,7 +2,6 @@ import { useState } from "react";
 import { api } from "../api/endpoints";
 import { LapTimeChart } from "../components/Charts";
 import { CompoundBadge, MetricCard, StintBar } from "../components/Race";
-import { RaceSelector } from "../components/RaceSelector";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -22,7 +21,6 @@ export function RaceExplorerPage() {
     <div className="page">
       <h1>Race explorer</h1>
       <section className="card">
-        <RaceSelector />
         {race.source && (
           <p className="muted small">
             Source: {race.source.description}
