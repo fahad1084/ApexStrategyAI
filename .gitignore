@@ -46,6 +46,7 @@ data/expanded/
 # Candidate artifacts from experiments are promoted manually.
 ml/artifacts_candidate/
 ml/artifacts_*/
+ml/eval_*/
 
 # ── Logs / temp ───────────────────────────────────────────────────────────
 *.log

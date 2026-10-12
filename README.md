@@ -1,6 +1,6 @@
 # ApexStrategy AI — Formula 1 Race Strategy Simulator
 
-An educational web app that lets you explore historical F1 lap data, predict lap times with a **GRU neural network**, and compare simplified **one-stop vs two-stop** pit strategies.
+An educational web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, predict lap times with a **GRU neural network**, and compare simplified **one-stop vs two-stop** pit strategies.
 
 > **Disclaimer.** Independent university project (Deep Learning + Software Architecture & Design) using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — safety cars, traffic and weather changes are not modelled — and are not team recommendations.
 
@@ -8,19 +8,26 @@ An educational web app that lets you explore historical F1 lap data, predict lap
 |---|---|
 | Backend | Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 / SQLite |
 | Deep learning | TensorFlow 2.21 / Keras 3 (GRU), scikit-learn baselines |
-| Data | FastF1 3.8 — 17 completed races (2023 + early 2024), cached locally |
+| Data | FastF1 3.8 — all 148 completed races 2020–2026 (163,017 laps), cached locally |
 | Frontend | React 19 · TypeScript · Vite · Recharts |
 
-## Results at a glance (held-out 2024 races, 3,626 lap predictions)
+## Results at a glance (held-out 2026 races: 17 races, 13,740 lap predictions)
+
+Trained on every completed race 2020–2024, validated on 2025, tested on the 2026 season so far (a new regulation era). Both the current and the original 17-race model were scored on **identical** test sequences.
 
 | Model | MAE (s) | RMSE (s) |
 |---|---|---|
-| **GRU neural network** | **0.346** | **0.568** |
-| Baseline: previous valid lap | 0.422 | 0.725 |
-| Baseline: mean of last 3 laps | 0.448 | 0.707 |
-| Gradient boosting (non-neural reference) | 0.342 | 0.539 |
+| **GRU neural network (current, 2020–2024 data)** | **0.419** | 0.696 |
+| GRU neural network (original 17-race model) | 0.427 | 0.701 |
+| Gradient boosting (non-neural reference) | 0.432 | **0.696** |
+| Baseline: previous valid lap | 0.496 | 0.820 |
+| Baseline: mean of last 3 laps | 0.507 | 0.784 |
 
-The GRU beats the simple baselines on every test race but is *not* better than the gradient-boosting reference. Source: `ml/artifacts/metrics.json` (regenerate with `evaluate_model.py`). Details in [ADR-004](docs/architecture-decisions/ADR-004-gru-model.md).
+- More data improved the GRU by 0.008 s MAE (95 % race-level bootstrap CI −0.015 to −0.002; better on 11 of 17 races) — small but statistically supported.
+- The GRU has the lowest MAE (beats gradient boosting on 16 of 17 races) but **ties gradient boosting on RMSE**; it is not "best" on every metric.
+- 2026 is harder than earlier test sets (original model: 0.346 s on 2024 races vs 0.427 s on 2026).
+
+Sources: `ml/artifacts/metrics.json`, `docs/results/expanded/model_comparison.json`. Details, leakage checks and interpretation: [ADR-004](docs/architecture-decisions/ADR-004-gru-model.md).
 
 ---
 
@@ -51,27 +58,33 @@ npm ci
 > Paths below use Windows-style `.venv/Scripts/python`; on macOS/Linux use `.venv/bin/python`.
 
 ## 2. Data download and preparation
-The processed dataset can be rebuilt from scratch (needs network once; afterwards everything is offline):
+The processed dataset can be rebuilt from scratch (network needed once; afterwards everything is offline):
 ```bash
-.venv/Scripts/python ml/scripts/download_data.py      # FastF1 → data/cache (raw) + data/interim/*.csv
-.venv/Scripts/python ml/scripts/prepare_dataset.py --write-sample
+.venv/Scripts/python ml/scripts/download_data.py --seasons 2020-2026 --out-dir data/expanded/interim
+.venv/Scripts/python ml/scripts/prepare_dataset.py --in-dir data/expanded/interim --out data/processed/laps.csv
 ```
-- Raw FastF1 responses are cached in `data/cache/` (gitignored, never commit).
-- Output: `data/processed/laps.csv` (18,133 laps) and `data/processed/dataset_report.json` (exclusion counts).
-- `--write-sample` refreshes `data/sample/sample_laps.csv` (real subset: 2023 Bahrain GP, 6 drivers).
-- Custom races: `download_data.py --races 2023:Monaco:R 2024:Miami:R`. All scripts support `--help`.
+- Only completed main **race** sessions from FastF1's schedule are fetched (no sprints/testing). 148 races as of 2026-10-12.
+- **Resumable:** a manifest (`download_manifest.json`) records every session; re-running skips exported sessions. `--retry-failed` retries recorded failures; incomplete loads (e.g. weather or race-control messages missing after a network glitch) are rejected rather than stored.
+- **Rate limits:** FastF1 allows 500 uncached API calls per hour; the script waits and retries (`--rate-limit-wait`, default 900 s) instead of stopping. A full fresh download takes several hours of mostly waiting.
+- Raw FastF1 responses are cached in `data/cache/` (≈ 1 GB for 2020–2026; gitignored, never commit).
+- Output: `data/processed/laps.csv` (163,017 laps, ~22 MB, gitignored) and `data/processed/dataset_report.json` (committed: per-season coverage, exclusions, missing values, schema checks).
+- The original 17-race selection is still available: `download_data.py` without `--seasons`. `--write-sample` refreshes `data/sample/sample_laps.csv` (real subset: 2023 Bahrain GP, 6 drivers).
 
-Data rules and schema: [docs/DATASET.md](docs/DATASET.md).
+Per-season coverage, rules and schema: [docs/DATASET.md](docs/DATASET.md).
 
 ## 3. Training and evaluation
 ```bash
-.venv/Scripts/python ml/scripts/train_model.py --epochs 200 --seed 42
-.venv/Scripts/python ml/scripts/evaluate_model.py
+.venv/Scripts/python ml/scripts/train_model.py --data data/processed/laps.csv --out-dir ml/artifacts_candidate     --train-seasons 2020 2021 2022 2023 2024 --val-seasons 2025 --test-seasons 2026 --seed 42
+.venv/Scripts/python ml/scripts/evaluate_model.py --artifacts ml/artifacts_candidate --results-dir docs/results
+# like-for-like: score the currently deployed model on the candidate's test races
+.venv/Scripts/python ml/scripts/evaluate_model.py --artifacts ml/artifacts --split ml/artifacts_candidate/split.json     --output-dir ml/eval_current_on_candidate --results-dir docs/results/current_on_candidate
+.venv/Scripts/python ml/scripts/compare_models.py --expanded ml/artifacts_candidate     --original-eval ml/eval_current_on_candidate --out docs/results/candidate_comparison.json
 ```
-- Split: whole events, chronological — train 9 early-2023 races, validation 3 late-2023 races, test 5 races from 2024 (`--test-seasons`, `--val-events`).
-- Artifacts (`ml/artifacts/`): `model.keras`, `preprocessing.json` (feature order + scaler fitted on train), `metadata.json` (version, races, timestamp, hyperparameters), `history.json`, `split.json`, `degradation.json`, `baseline_gbr.joblib`, then `metrics.json` and `test_predictions.csv` from evaluation.
-- Plots: `docs/results/loss_curves.png`, `actual_vs_predicted.png`, `model_comparison.png`, `error_by_event.png`.
-- Training runs on CPU in a few minutes (early stopping ended the reference run after 24 epochs at ~1 s/epoch; most of the time is sequence building and TensorFlow start-up).
+- New models are trained into a separate folder and only copied to `ml/artifacts/` after the comparison supports it.
+- Split: whole races, chronological (train < validation < test). `compare_models.py` checks disjointness, ordering and that no test race was used in training; it exits non-zero if a leakage check fails.
+- Artifacts: `model.keras`, `preprocessing.json` (feature order + scaler fitted on train), `metadata.json` (version, races, split rule, hyperparameters), `history.json`, `split.json`, `degradation.json`, `baseline_gbr.joblib`, then `metrics.json` and `test_predictions.csv`.
+- Plots: `docs/results/*.png` (current model); `docs/results/original_17race/` and `docs/results/original_on_2026/` keep the original model's plots.
+- Training on 84k sequences takes ~6 minutes on a laptop CPU (27 epochs, ~10 s/epoch, early stopping).
 
 ## 4. Running the app
 Terminal 1 — API (loads the model once at start-up, ~20–30 s):
@@ -126,10 +139,10 @@ curl -X POST http://localhost:8000/api/v1/strategies/compare -H "Content-Type: a
 ## 6. Tests and quality checks
 ```bash
 cd backend
-../.venv/Scripts/python -m pytest                     # 61 tests; add -m "not model" to skip the real-model smoke test
+../.venv/Scripts/python -m pytest                     # 95 tests; add -m "not model" to skip the real-model smoke test
 ../.venv/Scripts/ruff check --config pyproject.toml . ../ml
 cd ../frontend
-npm test                                              # Vitest, 13 tests
+npm test                                              # Vitest, 21 tests
 npm run build                                         # type-check + production build
 ```
 No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -137,13 +150,13 @@ No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN
 ### Verification (last run on the development machine, 2026-10-12)
 | Command | Result |
 |---|---|
-| `pytest` (backend, incl. real-model smoke test) | 61 passed |
+| `pytest` (backend, incl. real-model smoke test) | 95 passed |
 | `ruff check` (backend + ml) | all checks passed |
-| `npm test` (frontend) | 13 passed |
+| `npm test` (frontend) | 21 passed |
 | `npm run build` | succeeded |
-| `download_data.py` (17 races) | 0 failures |
-| `train_model.py` + `evaluate_model.py` | completed; metrics above |
-| Manual browser check of all six screens incl. save/reopen/CSV and 375 px width | done |
+| `download_data.py --seasons 2020-2026` | 148/148 races; 3 transient network failures recovered with `--retry-failed`; 0 final failures |
+| `train_model.py` + `evaluate_model.py` + `compare_models.py` | completed; metrics above; all leakage checks passed |
+| Manual browser check of all screens incl. driver comparison, save/reopen/CSV and 375 px width | done |
 
 ## 7. Project structure
 ```
@@ -151,13 +164,13 @@ backend/app/        api/ (routers, errors) · schemas/ (DTOs) · services/ (use 
                     data/ (schema, cleaning, adapters) · ml/ (feature contract, loader, predictor, estimators)
                     repositories/ (SQLite) · core/ (config, container, logging) · factory.py · main.py
 backend/tests/      unit/ · integration/
-ml/scripts/         download_data · prepare_dataset · train_model · evaluate_model (CLI, --help)
-ml/src/             dataset · features · model · train · evaluate · degradation
+ml/scripts/         download_data · prepare_dataset · train_model · evaluate_model · compare_models (CLI, --help)
+ml/src/             dataset · features · model · train · evaluate · degradation · quality · compare
 ml/artifacts/       trained model + metrics (small, committed)
 frontend/src/       api/ · components/ · hooks/ · pages/ · types/ · utils/ · test/
-data/               sample/ (committed) · processed/ · interim/ + cache/ (gitignored)
+data/               sample/ (committed) · processed/ (report committed, CSV ignored) · expanded/ + interim/ + cache/ (gitignored)
 docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · REPORT_OUTLINE · DEMO_SCRIPT
-                    architecture-decisions/ (ADR-001…005) · uml/ (6 Mermaid diagrams) · results/ (plots)
+                    architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
 ```
 
 ## 8. Git and repository policy
@@ -171,15 +184,17 @@ git log --oneline
 ```
 To publish, create an empty repository on GitHub, then `git remote add origin <url>` and `git push -u origin main` — this is deliberately left to the team.
 
-**Tracked:** source, `requirements.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, small model artifacts in `ml/artifacts/` (`model.keras`, JSON metadata/metrics, `test_predictions.csv`) and plots.
-**Ignored** (see `.gitignore`): `.venv/`, `node_modules/`, build output, `data/cache/` (FastF1 raw cache), `data/interim/`, `data/processed/*.csv`, `data/expanded/`, SQLite `*.db`, pickled `*.joblib` baselines (regenerated by `train_model.py`), candidate artifact folders, logs, `.env*` (except `.env.example`), editor/OS files.
+**Tracked:** source, `requirements.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
+**Ignored** (see `.gitignore`): `.venv/`, `node_modules/`, build output, `data/cache/` (FastF1 raw cache), `data/interim/`, `data/processed/*.csv`, `data/expanded/`, SQLite `*.db`, pickled `*.joblib` baselines (regenerated by `train_model.py`), candidate artifact folders (`ml/artifacts_*/`, `ml/eval_*/`), logs, `.env*` (except `.env.example`), editor/OS files.
 
 A clean clone therefore runs on the bundled sample data with the committed model; run the data steps in §2 to rebuild the full dataset. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
 
 ## 9. Limitations
 - No safety cars, traffic, overtaking, weather changes, damage or team orders in the simulator.
-- Small dataset (17 races, one car-regulation era, mostly dry): estimates may not generalise.
-- Tyre-compound effects in the degradation model are confounded by circuit and stint choice (offsets of the three dry compounds are within ~0.15 s of each other).
+- The 2026 test set covers only the 17 races run so far in a new regulation era; one season of a new era is limited evidence, and results may shift as the season completes.
+- The expanded model's improvement over the original is small (≈ 2 % MAE); on RMSE it ties gradient boosting.
+- Tyre-compound effects in the degradation model are estimated across circuits; dry offsets differ by < 0.1 s and are only a rough guide. Wet races are included but rain is not a model feature.
+- The served dataset is ~22 MB in memory; API start-up takes ~9 s plus TensorFlow model loading.
 - The neural rollout follows recent pace closely and under-represents fuel burn over a full race; step changes are clamped (±2 s) and reported.
 - Strategy "best plan" = best among simulated candidates under the stated assumptions, never truly optimal.
 - No confidence percentages: this is regression; use the test MAE/RMSE as the error indication.

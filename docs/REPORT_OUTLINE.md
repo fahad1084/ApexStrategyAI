@@ -3,7 +3,7 @@
 Suggested length 25–35 pages. Bracketed items point to where the material already lives in the repository.
 
 ## 1. Abstract (≈ 200 words)
-Problem, approach (GRU lap-time model + deterministic strategy simulator in a layered web app), data (17 races via FastF1), headline result (test MAE 0.346 s vs 0.422 s previous-lap baseline; gradient boosting 0.342 s), main limitation.
+Problem, approach (GRU lap-time model + deterministic strategy simulator in a layered web app), data (148 races 2020–2026 via FastF1), headline result (2026 test: GRU MAE 0.419 s vs 0.496 s previous-lap; gradient boosting 0.432 s, RMSE tied; expanded vs original GRU −0.008 s, 95 % CI [−0.015, −0.002]), main limitation.
 
 ## 2. Problem statement and objectives
 - Why pit strategy matters; why lap-time estimation is the building block.
@@ -27,7 +27,8 @@ Problem, approach (GRU lap-time model + deterministic strategy simulator in a la
 - Canonical schema; missing-vs-false handling.
 - Representative-lap rules and exclusion counts table.
 - Feature engineering and leakage controls; delta target.
-- Event-grouped chronological split (9 / 3 / 5 races; 7,899 / 2,238 / 3,626 sequences).
+- Season-grouped chronological split: 2020–2024 / 2025 / 2026 (107 / 24 / 17 races; 84,294 / 19,868 / 13,740 sequences). Original pilot: 17 races (9/3/5).
+- Per-season coverage and quality checks (`docs/DATASET.md`); regulation eras.
 
 ## 6. Model design and training [`ml/src/model.py`, ADR-004]
 - Architecture figure (GRU branch + context branch), 6,193 parameters.
@@ -40,7 +41,8 @@ Problem, approach (GRU lap-time model + deterministic strategy simulator in a la
 - Actual-vs-predicted scatter; per-race MAE (Japan hardest, Bahrain/China easiest); per-compound breakdown.
 - Honest interpretation: GRU beats naïve baselines on every test race but not gradient boosting; early validation plateau; what features might add signal (traffic, gaps, fuel).
 - Strategy simulator behaviour: neural rollout vs degradation estimator; drift and clamping; confounded compound offsets.
-- Threats to validity: 17 races, one era of cars, dry bias, single seed.
+- Dataset-size experiment: original (17 races) vs expanded (148 races) on identical 2026 sequences; paired race-level bootstrap (`docs/results/expanded/model_comparison.json`).
+- Threats to validity: 2026 test = 17 races of a new era, single seed, rain not a feature, RMSE tie with gradient boosting.
 
 ## 8. Architecture and design decisions [`docs/ARCHITECTURE.md`, ADR-001…005]
 - Layered modular monolith, dependency rule, composition root.

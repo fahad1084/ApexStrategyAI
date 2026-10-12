@@ -1,0 +1,341 @@
+{
+  "generated_at": "2026-10-11T23:14:40+00:00",
+  "model_version": "gru-1.0.0+202610112313",
+  "units": "seconds",
+  "model_labels": {
+    "gru": "GRU neural network",
+    "previous_lap": "Baseline: previous valid lap",
+    "rolling_mean_3": "Baseline: mean of last 3 valid laps",
+    "gradient_boosting": "Context model: HistGradientBoosting (non-neural)"
+  },
+  "split": {
+    "train": [
+      "2023 Bahrain Grand Prix (Race)",
+      "2023 Saudi Arabian Grand Prix (Race)",
+      "2023 Azerbaijan Grand Prix (Race)",
+      "2023 Miami Grand Prix (Race)",
+      "2023 Spanish Grand Prix (Race)",
+      "2023 Canadian Grand Prix (Race)",
+      "2023 Austrian Grand Prix (Race)",
+      "2023 British Grand Prix (Race)",
+      "2023 Hungarian Grand Prix (Race)"
+    ],
+    "val": [
+      "2023 Belgian Grand Prix (Race)",
+      "2023 Italian Grand Prix (Race)",
+      "2023 Singapore Grand Prix (Race)"
+    ],
+    "test": [
+      "2024 Bahrain Grand Prix (Race)",
+      "2024 Saudi Arabian Grand Prix (Race)",
+      "2024 Australian Grand Prix (Race)",
+      "2024 Japanese Grand Prix (Race)",
+      "2024 Chinese Grand Prix (Race)"
+    ]
+  },
+  "n_samples": {
+    "train": 7899,
+    "val": 2238,
+    "test": 3626
+  },
+  "validation": {
+    "gru": {
+      "mae_s": 0.4932150521299792,
+      "rmse_s": 0.827703750902928,
+      "median_abs_error_s": 0.26554044406415045,
+      "r2_delta": 0.34152293857569427,
+      "n": 2238
+    },
+    "previous_lap": {
+      "mae_s": 0.5375125111706882,
+      "rmse_s": 0.9033887990022045,
+      "median_abs_error_s": 0.2750000000000057,
+      "r2_delta": 0.21559526430453202,
+      "n": 2238
+    },
+    "rolling_mean_3": {
+      "mae_s": 0.6018254393803991,
+      "rmse_s": 0.9844390698746673,
+      "median_abs_error_s": 0.3064999999999998,
+      "r2_delta": 0.0685308263132065,
+      "n": 2238
+    },
+    "gradient_boosting": {
+      "mae_s": 0.5121848093393291,
+      "rmse_s": 0.8359553343126379,
+      "median_abs_error_s": 0.2726567919661065,
+      "r2_delta": 0.3283284538708362,
+      "n": 2238
+    }
+  },
+  "test": {
+    "gru": {
+      "mae_s": 0.3456061561220797,
+      "rmse_s": 0.5679576490651249,
+      "median_abs_error_s": 0.21350507308840605,
+      "r2_delta": 0.3938576089425492,
+      "n": 3626
+    },
+    "previous_lap": {
+      "mae_s": 0.4222666850523993,
+      "rmse_s": 0.7247012612736099,
+      "median_abs_error_s": 0.22299999999999898,
+      "r2_delta": 0.013128092495258925,
+      "n": 3626
+    },
+    "rolling_mean_3": {
+      "mae_s": 0.4483690016547161,
+      "rmse_s": 0.7074755945329257,
+      "median_abs_error_s": 0.25883333333333525,
+      "r2_delta": 0.05948510544523988,
+      "n": 3626
+    },
+    "gradient_boosting": {
+      "mae_s": 0.3421510206497448,
+      "rmse_s": 0.5391237103766614,
+      "median_abs_error_s": 0.213768575871228,
+      "r2_delta": 0.4538403435219005,
+      "n": 3626
+    }
+  },
+  "comparison": {
+    "best_simple_baseline": "previous_lap",
+    "gru_mae_minus_baseline_mae_s": -0.0766605289303196,
+    "gru_beats_best_simple_baseline_on_test": true
+  },
+  "test_by_event": [
+    {
+      "event_id": "2024 Australian Grand Prix (Race)",
+      "n": 764,
+      "gru_mae_s": 0.3283481493605526,
+      "previous_lap_mae_s": 0.3948324607329843,
+      "rolling_mean_3_mae_s": 0.4027434554973826,
+      "gradient_boosting_mae_s": 0.32917095358114035
+    },
+    {
+      "event_id": "2024 Bahrain Grand Prix (Race)",
+      "n": 905,
+      "gru_mae_s": 0.28929192280906335,
+      "previous_lap_mae_s": 0.3790872928176794,
+      "rolling_mean_3_mae_s": 0.40455543278084677,
+      "gradient_boosting_mae_s": 0.2876314623702417
+    },
+    {
+      "event_id": "2024 Chinese Grand Prix (Race)",
+      "n": 571,
+      "gru_mae_s": 0.292256928959807,
+      "previous_lap_mae_s": 0.3663765323992996,
+      "rolling_mean_3_mae_s": 0.3896654991243432,
+      "gradient_boosting_mae_s": 0.2835614414970558
+    },
+    {
+      "event_id": "2024 Japanese Grand Prix (Race)",
+      "n": 681,
+      "gru_mae_s": 0.45261881697751216,
+      "previous_lap_mae_s": 0.5480646108663728,
+      "rolling_mean_3_mae_s": 0.592759667156143,
+      "gradient_boosting_mae_s": 0.4611134738078005
+    },
+    {
+      "event_id": "2024 Saudi Arabian Grand Prix (Race)",
+      "n": 705,
+      "gru_mae_s": 0.37643776602448314,
+      "previous_lap_mae_s": 0.4311773049645389,
+      "rolling_mean_3_mae_s": 0.46212624113475215,
+      "gradient_boosting_mae_s": 0.35874419877586317
+    }
+  ],
+  "test_by_compound": [
+    {
+      "compound": "HARD",
+      "n": 2753,
+      "gru_mae_s": 0.3463949805580982,
+      "previous_lap_mae_s": 0.42161314929168175,
+      "rolling_mean_3_mae_s": 0.44386499576219896,
+      "gradient_boosting_mae_s": 0.3429327703821931
+    },
+    {
+      "compound": "MEDIUM",
+      "n": 576,
+      "gru_mae_s": 0.35109327661039125,
+      "previous_lap_mae_s": 0.4265555555555558,
+      "rolling_mean_3_mae_s": 0.45939525462962966,
+      "gradient_boosting_mae_s": 0.34439645526702917
+    },
+    {
+      "compound": "SOFT",
+      "n": 297,
+      "gru_mae_s": 0.32765257001559267,
+      "previous_lap_mae_s": 0.42000673400673355,
+      "rolling_mean_3_mae_s": 0.4687340067340067,
+      "gradient_boosting_mae_s": 0.33054991845113846
+    }
+  ],
+  "test_by_driver": [
+    {
+      "driver_code": "ALB",
+      "n": 158,
+      "gru_mae_s": 0.3480604695216021,
+      "previous_lap_mae_s": 0.3909240506329127,
+      "rolling_mean_3_mae_s": 0.43051898734177274,
+      "gradient_boosting_mae_s": 0.35961460586604765
+    },
+    {
+      "driver_code": "ALO",
+      "n": 205,
+      "gru_mae_s": 0.3132583702998329,
+      "previous_lap_mae_s": 0.37739024390243914,
+      "rolling_mean_3_mae_s": 0.42510243902439043,
+      "gradient_boosting_mae_s": 0.31010809125067806
+    },
+    {
+      "driver_code": "BOT",
+      "n": 177,
+      "gru_mae_s": 0.5074792684228402,
+      "previous_lap_mae_s": 0.6553220338983049,
+      "rolling_mean_3_mae_s": 0.6530640301318268,
+      "gradient_boosting_mae_s": 0.49352654765168075
+    },
+    {
+      "driver_code": "GAS",
+      "n": 156,
+      "gru_mae_s": 0.4169037932405878,
+      "previous_lap_mae_s": 0.5317884615384612,
+      "rolling_mean_3_mae_s": 0.5479615384615385,
+      "gradient_boosting_mae_s": 0.42332364437180314
+    },
+    {
+      "driver_code": "HAM",
+      "n": 162,
+      "gru_mae_s": 0.33524081929936866,
+      "previous_lap_mae_s": 0.4192839506172845,
+      "rolling_mean_3_mae_s": 0.44393415637860056,
+      "gradient_boosting_mae_s": 0.33954495772659254
+    },
+    {
+      "driver_code": "HUL",
+      "n": 200,
+      "gru_mae_s": 0.3390478187565213,
+      "previous_lap_mae_s": 0.41899999999999943,
+      "rolling_mean_3_mae_s": 0.4634266666666664,
+      "gradient_boosting_mae_s": 0.34810633669357016
+    },
+    {
+      "driver_code": "LEC",
+      "n": 209,
+      "gru_mae_s": 0.2647402360914705,
+      "previous_lap_mae_s": 0.3157081339712924,
+      "rolling_mean_3_mae_s": 0.30300956937799056,
+      "gradient_boosting_mae_s": 0.25965613496484186
+    },
+    {
+      "driver_code": "MAG",
+      "n": 202,
+      "gru_mae_s": 0.37174455129279904,
+      "previous_lap_mae_s": 0.40551980198019794,
+      "rolling_mean_3_mae_s": 0.45328382838283854,
+      "gradient_boosting_mae_s": 0.3808082317025257
+    },
+    {
+      "driver_code": "NOR",
+      "n": 201,
+      "gru_mae_s": 0.25140577431641437,
+      "previous_lap_mae_s": 0.32283084577114407,
+      "rolling_mean_3_mae_s": 0.32954228855721274,
+      "gradient_boosting_mae_s": 0.2645224695766953
+    },
+    {
+      "driver_code": "OCO",
+      "n": 201,
+      "gru_mae_s": 0.40569733081204956,
+      "previous_lap_mae_s": 0.5236915422885567,
+      "rolling_mean_3_mae_s": 0.5237611940298517,
+      "gradient_boosting_mae_s": 0.39362034814622326
+    },
+    {
+      "driver_code": "PER",
+      "n": 204,
+      "gru_mae_s": 0.28651782805416987,
+      "previous_lap_mae_s": 0.33438725490195975,
+      "rolling_mean_3_mae_s": 0.3492434640522875,
+      "gradient_boosting_mae_s": 0.280802578933097
+    },
+    {
+      "driver_code": "PIA",
+      "n": 198,
+      "gru_mae_s": 0.3063629546184433,
+      "previous_lap_mae_s": 0.39031818181818184,
+      "rolling_mean_3_mae_s": 0.4270909090909099,
+      "gradient_boosting_mae_s": 0.3094094350842375
+    },
+    {
+      "driver_code": "RIC",
+      "n": 138,
+      "gru_mae_s": 0.41910429917699105,
+      "previous_lap_mae_s": 0.4882608695652176,
+      "rolling_mean_3_mae_s": 0.5531473429951689,
+      "gradient_boosting_mae_s": 0.39162146428359257
+    },
+    {
+      "driver_code": "RUS",
+      "n": 203,
+      "gru_mae_s": 0.3241562064362577,
+      "previous_lap_mae_s": 0.38002955665024574,
+      "rolling_mean_3_mae_s": 0.4182019704433498,
+      "gradient_boosting_mae_s": 0.3219006862749094
+    },
+    {
+      "driver_code": "SAI",
+      "n": 165,
+      "gru_mae_s": 0.26276539077484296,
+      "previous_lap_mae_s": 0.3174848484848487,
+      "rolling_mean_3_mae_s": 0.3571050505050508,
+      "gradient_boosting_mae_s": 0.27972852809435317
+    },
+    {
+      "driver_code": "SAR",
+      "n": 150,
+      "gru_mae_s": 0.5106114882411574,
+      "previous_lap_mae_s": 0.6441000000000003,
+      "rolling_mean_3_mae_s": 0.6536311111111117,
+      "gradient_boosting_mae_s": 0.5169098490846407
+    },
+    {
+      "driver_code": "STR",
+      "n": 159,
+      "gru_mae_s": 0.31828450145413995,
+      "previous_lap_mae_s": 0.41405660377358533,
+      "rolling_mean_3_mae_s": 0.45059119496855404,
+      "gradient_boosting_mae_s": 0.3121472512455905
+    },
+    {
+      "driver_code": "TSU",
+      "n": 179,
+      "gru_mae_s": 0.38487784516511764,
+      "previous_lap_mae_s": 0.4432960893854741,
+      "rolling_mean_3_mae_s": 0.47762569832402174,
+      "gradient_boosting_mae_s": 0.3582066284801365
+    },
+    {
+      "driver_code": "VER",
+      "n": 160,
+      "gru_mae_s": 0.26772825335390954,
+      "previous_lap_mae_s": 0.3280562500000005,
+      "rolling_mean_3_mae_s": 0.3407270833333341,
+      "gradient_boosting_mae_s": 0.25598279096421567
+    },
+    {
+      "driver_code": "ZHO",
+      "n": 158,
+      "gru_mae_s": 0.3534500241143032,
+      "previous_lap_mae_s": 0.45111392405063216,
+      "rolling_mean_3_mae_s": 0.48387974683544244,
+      "gradient_boosting_mae_s": 0.321131368604229
+    }
+  ],
+  "notes": [
+    "Metrics are computed on absolute lap time in seconds; R\u00b2 is on the lap-time delta relative to the mean of the previous 5 valid laps.",
+    "Only representative green-flag laps are evaluated (see data/processed/dataset_report.json).",
+    "Test split covers 5 events; results may not generalise to other circuits, wet races or other seasons."
+  ]
+}

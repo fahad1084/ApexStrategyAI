@@ -1,0 +1,117 @@
+{
+  "test_set": {
+    "test_races": 17,
+    "test_sequences": 13740,
+    "test_drivers": 23,
+    "min_sequences_per_race": 449,
+    "adequate": true,
+    "thresholds": {
+      "min_races": 5,
+      "min_sequences": 2000
+    }
+  },
+  "leakage_checks": {
+    "splits_disjoint": true,
+    "train_before_val": true,
+    "val_before_test": true,
+    "test_not_in_original_model_training": true,
+    "scalers_fit_on_train_only": true,
+    "all_passed": true
+  },
+  "expanded_model": {
+    "version": "gru-1.0.0+202610121722",
+    "train_events": 107,
+    "val_events": 24,
+    "n_samples": {
+      "train": 84294,
+      "val": 19868
+    },
+    "test": {
+      "gru": {
+        "mae_s": 0.4189163973799127,
+        "rmse_s": 0.6962800258168608
+      },
+      "previous_lap": {
+        "mae_s": 0.49582678311499256,
+        "rmse_s": 0.8196712926213765
+      },
+      "rolling_mean_3": {
+        "mae_s": 0.5070056331877728,
+        "rmse_s": 0.7837795153892538
+      },
+      "gradient_boosting": {
+        "mae_s": 0.43192852256186326,
+        "rmse_s": 0.6957242107389227
+      }
+    }
+  },
+  "original_model": {
+    "version": "gru-1.0.0+202610112313",
+    "train_events": 9,
+    "test": {
+      "gru": {
+        "mae_s": 0.42706202328966525,
+        "rmse_s": 0.7012612330952086
+      },
+      "previous_lap": {
+        "mae_s": 0.49582678311499256,
+        "rmse_s": 0.8196712926213765
+      },
+      "rolling_mean_3": {
+        "mae_s": 0.5070056331877728,
+        "rmse_s": 0.7837795153892538
+      },
+      "gradient_boosting": {
+        "mae_s": 0.4430587409024745,
+        "rmse_s": 0.7208588964241597
+      }
+    }
+  },
+  "paired_comparisons": {
+    "expanded_gru_vs_original_gru": {
+      "mae_diff_s": -0.008145625909752596,
+      "ci95_s": [
+        -0.01466437598204912,
+        -0.00198632990194839
+      ],
+      "significant": true,
+      "races_a_better": 11,
+      "races_total": 17
+    },
+    "expanded_gru_vs_expanded_gbr": {
+      "mae_diff_s": -0.013012125181950551,
+      "ci95_s": [
+        -0.02805096120482288,
+        -0.004271316551252116
+      ],
+      "significant": true,
+      "races_a_better": 16,
+      "races_total": 17
+    },
+    "expanded_gru_vs_previous_lap": {
+      "mae_diff_s": -0.07691038573507991,
+      "ci95_s": [
+        -0.08861856721831446,
+        -0.06313462008108425
+      ],
+      "significant": true,
+      "races_a_better": 17,
+      "races_total": 17
+    },
+    "expanded_gbr_vs_original_gbr": {
+      "mae_diff_s": -0.011130218340611286,
+      "ci95_s": [
+        -0.023126431810946448,
+        0.005954610360437334
+      ],
+      "significant": false,
+      "races_a_better": 14,
+      "races_total": 17
+    }
+  },
+  "notes": [
+    "Both models are scored on exactly the same (race, driver, lap) test sequences.",
+    "mae_diff_s = MAE(first) \u2212 MAE(second); negative means the first model is better.",
+    "CI = 95 % paired cluster bootstrap over test races (2000 resamples, seed 0)."
+  ]
+}

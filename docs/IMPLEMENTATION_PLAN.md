@@ -48,5 +48,6 @@ _Created: 2026-10-12. Living document — updated as milestones complete._
 - Training: 7,899 train / 2,238 val sequences; early stopping at epoch 24 (best epoch 4); 6,193 parameters.
 - Test (5 races of 2024, 3,626 sequences): GRU MAE 0.346 s / RMSE 0.568 s; previous-lap 0.422 / 0.725; gradient boosting 0.342 / 0.539. The GRU does **not** beat the gradient-boosting reference.
 - Performance fix found during UI testing: `model(x)` eager calls made a full two-stop search take 6.7 s; switching to `predict_on_batch` brought it to < 1 s.
-- P1 items done: CSV export, saved-run filters (API), baseline/model comparison chart. Not done: multi-driver comparison view, Docker setup.
+- P1 items done: CSV export, saved-run filters (API), baseline/model comparison chart. Not done: Docker setup (multi-driver comparison added later).
+- **2026-10-12 — expansion experiment:** 148/148 completed races 2020–2026 downloaded (3 transient network failures recovered, 0 final failures); 163,017 laps / 135,323 usable. Expanded GRU (train 2020–2024, val 2025, test 2026: 13,740 sequences) MAE 0.419 / RMSE 0.696 vs original GRU on the same sequences 0.427 / 0.701 (ΔMAE −0.008 s, 95 % CI [−0.015, −0.002]); gradient boosting 0.432 / 0.696. Leakage checks passed. Expanded model and data promoted; originals kept in Git history. Multi-driver comparison delivered (P1).
 - Known gaps: frontend types are hand-mirrored (not generated from OpenAPI); no Alembic migrations; the neural rollout under-represents fuel burn (documented, clamped, alternative estimator provided).

@@ -8,7 +8,8 @@ export function AboutPage() {
         <p>
           Historical timing data comes from the Formula 1 live-timing archive, accessed through the open-source{" "}
           <a href="https://docs.fastf1.dev/" target="_blank" rel="noreferrer">FastF1</a> Python package and cached locally.
-          The default dataset covers 17 completed Grands Prix (2023 and early 2024). A small sample (2023 Bahrain GP, six
+          The full dataset covers every completed Grand Prix race from 2020 to the latest completed 2026 race (per-season
+          coverage is shown on the Model Evaluation page). A small sample (2023 Bahrain GP, six
           drivers) is bundled so the app can be demonstrated offline; it is labelled as sample data wherever it is used.
         </p>
         <p>
@@ -38,8 +39,8 @@ export function AboutPage() {
           model usable across circuits with very different lap times.
         </p>
         <p>
-          Races are split chronologically and by whole event (train: early 2023, validation: late 2023, test: 2024), and
-          scalers are fitted on training data only. The model is compared with previous-lap and rolling-mean baselines and
+          Races are split chronologically by whole season (train: 2020–2024, validation: 2025, test: the 2026 races
+          so far — a new regulation era the model never saw), and scalers are fitted on training data only. The model is compared with previous-lap and rolling-mean baselines and
           a gradient-boosting model on the same features.
         </p>
       </section>

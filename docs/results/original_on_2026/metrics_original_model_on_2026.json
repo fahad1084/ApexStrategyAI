@@ -1,0 +1,605 @@
+{
+  "generated_at": "2026-10-12T17:23:40+00:00",
+  "model_version": "gru-1.0.0+202610112313",
+  "units": "seconds",
+  "model_labels": {
+    "gru": "GRU neural network",
+    "previous_lap": "Baseline: previous valid lap",
+    "rolling_mean_3": "Baseline: mean of last 3 valid laps",
+    "gradient_boosting": "Context model: HistGradientBoosting (non-neural)"
+  },
+  "split": {
+    "train": [
+      "2020 Austrian Grand Prix (Race)",
+      "2020 Styrian Grand Prix (Race)",
+      "2020 Hungarian Grand Prix (Race)",
+      "2020 British Grand Prix (Race)",
+      "2020 70th Anniversary Grand Prix (Race)",
+      "2020 Spanish Grand Prix (Race)",
+      "2020 Belgian Grand Prix (Race)",
+      "2020 Italian Grand Prix (Race)",
+      "2020 Tuscan Grand Prix (Race)",
+      "2020 Russian Grand Prix (Race)",
+      "2020 Eifel Grand Prix (Race)",
+      "2020 Portuguese Grand Prix (Race)",
+      "2020 Emilia Romagna Grand Prix (Race)",
+      "2020 Turkish Grand Prix (Race)",
+      "2020 Bahrain Grand Prix (Race)",
+      "2020 Sakhir Grand Prix (Race)",
+      "2020 Abu Dhabi Grand Prix (Race)",
+      "2021 Bahrain Grand Prix (Race)",
+      "2021 Emilia Romagna Grand Prix (Race)",
+      "2021 Portuguese Grand Prix (Race)",
+      "2021 Spanish Grand Prix (Race)",
+      "2021 Monaco Grand Prix (Race)",
+      "2021 Azerbaijan Grand Prix (Race)",
+      "2021 French Grand Prix (Race)",
+      "2021 Styrian Grand Prix (Race)",
+      "2021 Austrian Grand Prix (Race)",
+      "2021 British Grand Prix (Race)",
+      "2021 Hungarian Grand Prix (Race)",
+      "2021 Belgian Grand Prix (Race)",
+      "2021 Dutch Grand Prix (Race)",
+      "2021 Italian Grand Prix (Race)",
+      "2021 Russian Grand Prix (Race)",
+      "2021 Turkish Grand Prix (Race)",
+      "2021 United States Grand Prix (Race)",
+      "2021 Mexico City Grand Prix (Race)",
+      "2021 S\u00e3o Paulo Grand Prix (Race)",
+      "2021 Qatar Grand Prix (Race)",
+      "2021 Saudi Arabian Grand Prix (Race)",
+      "2021 Abu Dhabi Grand Prix (Race)",
+      "2022 Bahrain Grand Prix (Race)",
+      "2022 Saudi Arabian Grand Prix (Race)",
+      "2022 Australian Grand Prix (Race)",
+      "2022 Emilia Romagna Grand Prix (Race)",
+      "2022 Miami Grand Prix (Race)",
+      "2022 Spanish Grand Prix (Race)",
+      "2022 Monaco Grand Prix (Race)",
+      "2022 Azerbaijan Grand Prix (Race)",
+      "2022 Canadian Grand Prix (Race)",
+      "2022 British Grand Prix (Race)",
+      "2022 Austrian Grand Prix (Race)",
+      "2022 French Grand Prix (Race)",
+      "2022 Hungarian Grand Prix (Race)",
+      "2022 Belgian Grand Prix (Race)",
+      "2022 Dutch Grand Prix (Race)",
+      "2022 Italian Grand Prix (Race)",
+      "2022 Singapore Grand Prix (Race)",
+      "2022 Japanese Grand Prix (Race)",
+      "2022 United States Grand Prix (Race)",
+      "2022 Mexico City Grand Prix (Race)",
+      "2022 S\u00e3o Paulo Grand Prix (Race)",
+      "2022 Abu Dhabi Grand Prix (Race)",
+      "2023 Bahrain Grand Prix (Race)",
+      "2023 Saudi Arabian Grand Prix (Race)",
+      "2023 Australian Grand Prix (Race)",
+      "2023 Azerbaijan Grand Prix (Race)",
+      "2023 Miami Grand Prix (Race)",
+      "2023 Monaco Grand Prix (Race)",
+      "2023 Spanish Grand Prix (Race)",
+      "2023 Canadian Grand Prix (Race)",
+      "2023 Austrian Grand Prix (Race)",
+      "2023 British Grand Prix (Race)",
+      "2023 Hungarian Grand Prix (Race)",
+      "2023 Belgian Grand Prix (Race)",
+      "2023 Dutch Grand Prix (Race)",
+      "2023 Italian Grand Prix (Race)",
+      "2023 Singapore Grand Prix (Race)",
+      "2023 Japanese Grand Prix (Race)",
+      "2023 Qatar Grand Prix (Race)",
+      "2023 United States Grand Prix (Race)",
+      "2023 Mexico City Grand Prix (Race)",
+      "2023 S\u00e3o Paulo Grand Prix (Race)",
+      "2023 Las Vegas Grand Prix (Race)",
+      "2023 Abu Dhabi Grand Prix (Race)",
+      "2024 Bahrain Grand Prix (Race)",
+      "2024 Saudi Arabian Grand Prix (Race)",
+      "2024 Australian Grand Prix (Race)",
+      "2024 Japanese Grand Prix (Race)",
+      "2024 Chinese Grand Prix (Race)",
+      "2024 Miami Grand Prix (Race)",
+      "2024 Emilia Romagna Grand Prix (Race)",
+      "2024 Monaco Grand Prix (Race)",
+      "2024 Canadian Grand Prix (Race)",
+      "2024 Spanish Grand Prix (Race)",
+      "2024 Austrian Grand Prix (Race)",
+      "2024 British Grand Prix (Race)",
+      "2024 Hungarian Grand Prix (Race)",
+      "2024 Belgian Grand Prix (Race)",
+      "2024 Dutch Grand Prix (Race)",
+      "2024 Italian Grand Prix (Race)",
+      "2024 Azerbaijan Grand Prix (Race)",
+      "2024 Singapore Grand Prix (Race)",
+      "2024 United States Grand Prix (Race)",
+      "2024 Mexico City Grand Prix (Race)",
+      "2024 S\u00e3o Paulo Grand Prix (Race)",
+      "2024 Las Vegas Grand Prix (Race)",
+      "2024 Qatar Grand Prix (Race)",
+      "2024 Abu Dhabi Grand Prix (Race)"
+    ],
+    "val": [
+      "2025 Australian Grand Prix (Race)",
+      "2025 Chinese Grand Prix (Race)",
+      "2025 Japanese Grand Prix (Race)",
+      "2025 Bahrain Grand Prix (Race)",
+      "2025 Saudi Arabian Grand Prix (Race)",
+      "2025 Miami Grand Prix (Race)",
+      "2025 Emilia Romagna Grand Prix (Race)",
+      "2025 Monaco Grand Prix (Race)",
+      "2025 Spanish Grand Prix (Race)",
+      "2025 Canadian Grand Prix (Race)",
+      "2025 Austrian Grand Prix (Race)",
+      "2025 British Grand Prix (Race)",
+      "2025 Belgian Grand Prix (Race)",
+      "2025 Hungarian Grand Prix (Race)",
+      "2025 Dutch Grand Prix (Race)",
+      "2025 Italian Grand Prix (Race)",
+      "2025 Azerbaijan Grand Prix (Race)",
+      "2025 Singapore Grand Prix (Race)",
+      "2025 United States Grand Prix (Race)",
+      "2025 Mexico City Grand Prix (Race)",
+      "2025 S\u00e3o Paulo Grand Prix (Race)",
+      "2025 Las Vegas Grand Prix (Race)",
+      "2025 Qatar Grand Prix (Race)",
+      "2025 Abu Dhabi Grand Prix (Race)"
+    ],
+    "test": [
+      "2026 Australian Grand Prix (Race)",
+      "2026 Chinese Grand Prix (Race)",
+      "2026 Japanese Grand Prix (Race)",
+      "2026 Miami Grand Prix (Race)",
+      "2026 Canadian Grand Prix (Race)",
+      "2026 Monaco Grand Prix (Race)",
+      "2026 Barcelona Grand Prix (Race)",
+      "2026 Austrian Grand Prix (Race)",
+      "2026 British Grand Prix (Race)",
+      "2026 Belgian Grand Prix (Race)",
+      "2026 Hungarian Grand Prix (Race)",
+      "2026 Dutch Grand Prix (Race)",
+      "2026 Italian Grand Prix (Race)",
+      "2026 Spanish Grand Prix (Race)",
+      "2026 Azerbaijan Grand Prix (Race)",
+      "2026 Bahrain Grand Prix (Race)",
+      "2026 Singapore Grand Prix (Race)"
+    ]
+  },
+  "evaluated_on": {
+    "data": "laps.csv",
+    "split_source": "split.json",
+    "external_split": true
+  },
+  "n_samples": {
+    "train": 7899,
+    "val": 19868,
+    "test": 13740
+  },
+  "validation": {
+    "gru": {
+      "mae_s": 0.36288962990332496,
+      "rmse_s": 0.6144969795838007,
+      "median_abs_error_s": 0.2169845229148848,
+      "r2_delta": 0.36621695817231437,
+      "n": 19868
+    },
+    "previous_lap": {
+      "mae_s": 0.3936199919468492,
+      "rmse_s": 0.6698931005441344,
+      "median_abs_error_s": 0.21699999999999875,
+      "r2_delta": 0.2467968646306643,
+      "n": 19868
+    },
+    "rolling_mean_3": {
+      "mae_s": 0.42880439232266293,
+      "rmse_s": 0.7032274769454259,
+      "median_abs_error_s": 0.2496666666666698,
+      "r2_delta": 0.16997194404681015,
+      "n": 19868
+    },
+    "gradient_boosting": {
+      "mae_s": 0.383028289602899,
+      "rmse_s": 0.656451972078763,
+      "median_abs_error_s": 0.2279982603913595,
+      "r2_delta": 0.2767190541775062,
+      "n": 19868
+    }
+  },
+  "test": {
+    "gru": {
+      "mae_s": 0.4270623678725888,
+      "rmse_s": 0.7012614263599874,
+      "median_abs_error_s": 0.2506325966358105,
+      "r2_delta": 0.24858036725102084,
+      "n": 13740
+    },
+    "previous_lap": {
+      "mae_s": 0.49582678311499256,
+      "rmse_s": 0.8196712926213765,
+      "median_abs_error_s": 0.26300000000000523,
+      "r2_delta": -0.026601954042607012,
+      "n": 13740
+    },
+    "rolling_mean_3": {
+      "mae_s": 0.5070054585152838,
+      "rmse_s": 0.7837793062448271,
+      "median_abs_error_s": 0.3016666666666623,
+      "r2_delta": 0.061335869955233435,
+      "n": 13740
+    },
+    "gradient_boosting": {
+      "mae_s": 0.4430587274076607,
+      "rmse_s": 0.7208591216747984,
+      "median_abs_error_s": 0.2609844380681352,
+      "r2_delta": 0.20599464184468108,
+      "n": 13740
+    }
+  },
+  "comparison": {
+    "best_simple_baseline": "previous_lap",
+    "gru_mae_minus_baseline_mae_s": -0.06876441524240379,
+    "gru_beats_best_simple_baseline_on_test": true
+  },
+  "test_by_event": [
+    {
+      "event_id": "2026 Australian Grand Prix (Race)",
+      "n": 709,
+      "gru_mae_s": 0.4501851926238139,
+      "previous_lap_mae_s": 0.503394922425952,
+      "rolling_mean_3_mae_s": 0.5266520921485658,
+      "gradient_boosting_mae_s": 0.49169235382055393
+    },
+    {
+      "event_id": "2026 Austrian Grand Prix (Race)",
+      "n": 1047,
+      "gru_mae_s": 0.34075674943937606,
+      "previous_lap_mae_s": 0.4324851957975166,
+      "rolling_mean_3_mae_s": 0.44450716332378243,
+      "gradient_boosting_mae_s": 0.37958834813860054
+    },
+    {
+      "event_id": "2026 Azerbaijan Grand Prix (Race)",
+      "n": 588,
+      "gru_mae_s": 0.3271748406448738,
+      "previous_lap_mae_s": 0.3726734693877551,
+      "rolling_mean_3_mae_s": 0.34168197278911594,
+      "gradient_boosting_mae_s": 0.33299383731182725
+    },
+    {
+      "event_id": "2026 Bahrain Grand Prix (Race)",
+      "n": 449,
+      "gru_mae_s": 0.4704053361845696,
+      "previous_lap_mae_s": 0.5437572383073497,
+      "rolling_mean_3_mae_s": 0.5559732739420926,
+      "gradient_boosting_mae_s": 0.4613522240809031
+    },
+    {
+      "event_id": "2026 Barcelona Grand Prix (Race)",
+      "n": 910,
+      "gru_mae_s": 0.45122002708183573,
+      "previous_lap_mae_s": 0.559512087912088,
+      "rolling_mean_3_mae_s": 0.6058750915750919,
+      "gradient_boosting_mae_s": 0.4926906758967009
+    },
+    {
+      "event_id": "2026 Belgian Grand Prix (Race)",
+      "n": 585,
+      "gru_mae_s": 0.3711068308699025,
+      "previous_lap_mae_s": 0.45323760683760644,
+      "rolling_mean_3_mae_s": 0.4661492877492876,
+      "gradient_boosting_mae_s": 0.4056354466625418
+    },
+    {
+      "event_id": "2026 British Grand Prix (Race)",
+      "n": 726,
+      "gru_mae_s": 0.36160573668025897,
+      "previous_lap_mae_s": 0.4503732782369146,
+      "rolling_mean_3_mae_s": 0.4551069788797059,
+      "gradient_boosting_mae_s": 0.3845008303203791
+    },
+    {
+      "event_id": "2026 Canadian Grand Prix (Race)",
+      "n": 900,
+      "gru_mae_s": 0.5742824442170199,
+      "previous_lap_mae_s": 0.611418888888889,
+      "rolling_mean_3_mae_s": 0.5995981481481482,
+      "gradient_boosting_mae_s": 0.5804543871856706
+    },
+    {
+      "event_id": "2026 Chinese Grand Prix (Race)",
+      "n": 717,
+      "gru_mae_s": 0.37065786873151285,
+      "previous_lap_mae_s": 0.43855788005578805,
+      "rolling_mean_3_mae_s": 0.42151929335192917,
+      "gradient_boosting_mae_s": 0.36583107082909117
+    },
+    {
+      "event_id": "2026 Dutch Grand Prix (Race)",
+      "n": 988,
+      "gru_mae_s": 0.4061308241267797,
+      "previous_lap_mae_s": 0.49094331983805667,
+      "rolling_mean_3_mae_s": 0.5046821862348175,
+      "gradient_boosting_mae_s": 0.4359454376409169
+    },
+    {
+      "event_id": "2026 Hungarian Grand Prix (Race)",
+      "n": 1169,
+      "gru_mae_s": 0.437581760485102,
+      "previous_lap_mae_s": 0.5483079555175361,
+      "rolling_mean_3_mae_s": 0.5569660678642714,
+      "gradient_boosting_mae_s": 0.45734949204139336
+    },
+    {
+      "event_id": "2026 Italian Grand Prix (Race)",
+      "n": 780,
+      "gru_mae_s": 0.3476187074414509,
+      "previous_lap_mae_s": 0.39572179487179476,
+      "rolling_mean_3_mae_s": 0.3655547008547008,
+      "gradient_boosting_mae_s": 0.36772654025691154
+    },
+    {
+      "event_id": "2026 Japanese Grand Prix (Race)",
+      "n": 704,
+      "gru_mae_s": 0.2972941147162069,
+      "previous_lap_mae_s": 0.3432514204545453,
+      "rolling_mean_3_mae_s": 0.3259999999999996,
+      "gradient_boosting_mae_s": 0.2940340717792598
+    },
+    {
+      "event_id": "2026 Miami Grand Prix (Race)",
+      "n": 678,
+      "gru_mae_s": 0.3609903863256483,
+      "previous_lap_mae_s": 0.4398126843657816,
+      "rolling_mean_3_mae_s": 0.43199360865290043,
+      "gradient_boosting_mae_s": 0.36576615680604174
+    },
+    {
+      "event_id": "2026 Monaco Grand Prix (Race)",
+      "n": 959,
+      "gru_mae_s": 0.5777521018277676,
+      "previous_lap_mae_s": 0.592851929092805,
+      "rolling_mean_3_mae_s": 0.6311578032672923,
+      "gradient_boosting_mae_s": 0.5891984982194692
+    },
+    {
+      "event_id": "2026 Singapore Grand Prix (Race)",
+      "n": 957,
+      "gru_mae_s": 0.47232967282666305,
+      "previous_lap_mae_s": 0.5397492163009404,
+      "rolling_mean_3_mae_s": 0.5743023336816436,
+      "gradient_boosting_mae_s": 0.47092866171832515
+    },
+    {
+      "event_id": "2026 Spanish Grand Prix (Race)",
+      "n": 874,
+      "gru_mae_s": 0.5393362832898608,
+      "previous_lap_mae_s": 0.5881624713958807,
+      "rolling_mean_3_mae_s": 0.650416857360793,
+      "gradient_boosting_mae_s": 0.5334621852997028
+    }
+  ],
+  "test_by_compound": [
+    {
+      "compound": "HARD",
+      "n": 6711,
+      "gru_mae_s": 0.41499029335885235,
+      "previous_lap_mae_s": 0.4929994039636417,
+      "rolling_mean_3_mae_s": 0.5092929022003674,
+      "gradient_boosting_mae_s": 0.43325162857259825
+    },
+    {
+      "compound": "MEDIUM",
+      "n": 4422,
+      "gru_mae_s": 0.39325914803435896,
+      "previous_lap_mae_s": 0.44070646766169147,
+      "rolling_mean_3_mae_s": 0.44547150610583447,
+      "gradient_boosting_mae_s": 0.40616740259556194
+    },
+    {
+      "compound": "SOFT",
+      "n": 2549,
+      "gru_mae_s": 0.5140960167467197,
+      "previous_lap_mae_s": 0.5904703805413886,
+      "rolling_mean_3_mae_s": 0.5997196286125276,
+      "gradient_boosting_mae_s": 0.530569521112579
+    },
+    {
+      "compound": "UNKNOWN",
+      "n": 58,
+      "gru_mae_s": 0.5761099403929086,
+      "previous_lap_mae_s": 0.8659999999999992,
+      "rolling_mean_3_mae_s": 0.8591379310344816,
+      "gradient_boosting_mae_s": 0.5445046833967757
+    }
+  ],
+  "test_by_driver": [
+    {
+      "driver_code": "ALB",
+      "n": 576,
+      "gru_mae_s": 0.46339170415368347,
+      "previous_lap_mae_s": 0.5506874999999997,
+      "rolling_mean_3_mae_s": 0.588495949074074,
+      "gradient_boosting_mae_s": 0.4898080431632341
+    },
+    {
+      "driver_code": "ALO",
+      "n": 564,
+      "gru_mae_s": 0.5509328895312038,
+      "previous_lap_mae_s": 0.6642960992907803,
+      "rolling_mean_3_mae_s": 0.6317245862884155,
+      "gradient_boosting_mae_s": 0.5611342513420768
+    },
+    {
+      "driver_code": "ANT",
+      "n": 721,
+      "gru_mae_s": 0.33694098634401565,
+      "previous_lap_mae_s": 0.38429680998613036,
+      "rolling_mean_3_mae_s": 0.4099593157651408,
+      "gradient_boosting_mae_s": 0.36157860501401956
+    },
+    {
+      "driver_code": "BEA",
+      "n": 616,
+      "gru_mae_s": 0.4406027749851636,
+      "previous_lap_mae_s": 0.5086103896103897,
+      "rolling_mean_3_mae_s": 0.5365882034632035,
+      "gradient_boosting_mae_s": 0.44412999051751917
+    },
+    {
+      "driver_code": "BOR",
+      "n": 618,
+      "gru_mae_s": 0.473630424457277,
+      "previous_lap_mae_s": 0.5507168284789637,
+      "rolling_mean_3_mae_s": 0.5673867313915854,
+      "gradient_boosting_mae_s": 0.5056255994489782
+    },
+    {
+      "driver_code": "BOT",
+      "n": 443,
+      "gru_mae_s": 0.7920715448129784,
+      "previous_lap_mae_s": 0.9274424379232502,
+      "rolling_mean_3_mae_s": 0.8793544018058691,
+      "gradient_boosting_mae_s": 0.7972287360925809
+    },
+    {
+      "driver_code": "COL",
+      "n": 683,
+      "gru_mae_s": 0.46280477515621427,
+      "previous_lap_mae_s": 0.5321859443631041,
+      "rolling_mean_3_mae_s": 0.5385988286969255,
+      "gradient_boosting_mae_s": 0.47360200546759534
+    },
+    {
+      "driver_code": "GAS",
+      "n": 679,
+      "gru_mae_s": 0.3880665161408359,
+      "previous_lap_mae_s": 0.44201767304860073,
+      "rolling_mean_3_mae_s": 0.47244918998527197,
+      "gradient_boosting_mae_s": 0.4075845357587531
+    },
+    {
+      "driver_code": "HAD",
+      "n": 515,
+      "gru_mae_s": 0.3904463279178883,
+      "previous_lap_mae_s": 0.42738446601941793,
+      "rolling_mean_3_mae_s": 0.46278511326860833,
+      "gradient_boosting_mae_s": 0.40052763287616405
+    },
+    {
+      "driver_code": "HAM",
+      "n": 696,
+      "gru_mae_s": 0.34048989649716427,
+      "previous_lap_mae_s": 0.4000948275862067,
+      "rolling_mean_3_mae_s": 0.4103510536398465,
+      "gradient_boosting_mae_s": 0.3502178431610956
+    },
+    {
+      "driver_code": "HUL",
+      "n": 600,
+      "gru_mae_s": 0.4566685870635119,
+      "previous_lap_mae_s": 0.5149933333333336,
+      "rolling_mean_3_mae_s": 0.49912555555555516,
+      "gradient_boosting_mae_s": 0.46335192925087254
+    },
+    {
+      "driver_code": "LAW",
+      "n": 686,
+      "gru_mae_s": 0.3510219576503636,
+      "previous_lap_mae_s": 0.40839067055393546,
+      "rolling_mean_3_mae_s": 0.42179105928085436,
+      "gradient_boosting_mae_s": 0.3675644623549801
+    },
+    {
+      "driver_code": "LEC",
+      "n": 698,
+      "gru_mae_s": 0.3139715059644426,
+      "previous_lap_mae_s": 0.36266618911174714,
+      "rolling_mean_3_mae_s": 0.3996829035339062,
+      "gradient_boosting_mae_s": 0.32286281195605376
+    },
+    {
+      "driver_code": "LIN",
+      "n": 670,
+      "gru_mae_s": 0.40976464213563446,
+      "previous_lap_mae_s": 0.48909402985074607,
+      "rolling_mean_3_mae_s": 0.5117930348258712,
+      "gradient_boosting_mae_s": 0.4337810194618613
+    },
+    {
+      "driver_code": "NOR",
+      "n": 632,
+      "gru_mae_s": 0.31813425704649195,
+      "previous_lap_mae_s": 0.3865506329113926,
+      "rolling_mean_3_mae_s": 0.40032858649789044,
+      "gradient_boosting_mae_s": 0.3433469712985871
+    },
+    {
+      "driver_code": "OCO",
+      "n": 702,
+      "gru_mae_s": 0.46506920675702385,
+      "previous_lap_mae_s": 0.549482905982906,
+      "rolling_mean_3_mae_s": 0.5336652421652424,
+      "gradient_boosting_mae_s": 0.48540379626842334
+    },
+    {
+      "driver_code": "PER",
+      "n": 553,
+      "gru_mae_s": 0.6690806500251215,
+      "previous_lap_mae_s": 0.773374321880651,
+      "rolling_mean_3_mae_s": 0.7243074141048824,
+      "gradient_boosting_mae_s": 0.6763572332485861
+    },
+    {
+      "driver_code": "PIA",
+      "n": 622,
+      "gru_mae_s": 0.3826696387581309,
+      "previous_lap_mae_s": 0.429273311897106,
+      "rolling_mean_3_mae_s": 0.473575562700964,
+      "gradient_boosting_mae_s": 0.4097242443568784
+    },
+    {
+      "driver_code": "RUS",
+      "n": 678,
+      "gru_mae_s": 0.3645425220299702,
+      "previous_lap_mae_s": 0.4230457227138643,
+      "rolling_mean_3_mae_s": 0.460682890855457,
+      "gradient_boosting_mae_s": 0.38432912758560445
+    },
+    {
+      "driver_code": "SAI",
+      "n": 643,
+      "gru_mae_s": 0.4791479565224782,
+      "previous_lap_mae_s": 0.549284603421462,
+      "rolling_mean_3_mae_s": 0.54535977190254,
+      "gradient_boosting_mae_s": 0.49985988273796655
+    },
+    {
+      "driver_code": "STR",
+      "n": 386,
+      "gru_mae_s": 0.543161191482804,
+      "previous_lap_mae_s": 0.6773652849740929,
+      "rolling_mean_3_mae_s": 0.6461131260794473,
+      "gradient_boosting_mae_s": 0.5682970636369389
+    },
+    {
+      "driver_code": "TSU",
+      "n": 135,
+      "gru_mae_s": 0.308071847218496,
+      "previous_lap_mae_s": 0.27142962962962996,
+      "rolling_mean_3_mae_s": 0.32919259259259365,
+      "gradient_boosting_mae_s": 0.2786376617991719
+    },
+    {
+      "driver_code": "VER",
+      "n": 624,
+      "gru_mae_s": 0.2628948447481369,
+      "previous_lap_mae_s": 0.29520673076923065,
+      "rolling_mean_3_mae_s": 0.3233579059829063,
+      "gradient_boosting_mae_s": 0.26779592374249434
+    }
+  ],
+  "notes": [
+    "Metrics are computed on absolute lap time in seconds; R\u00b2 is on the lap-time delta relative to the mean of the previous 5 valid laps.",
+    "Only representative green-flag laps are evaluated (see data/processed/dataset_report.json).",
+    "Test split covers 17 events; results may not generalise to other circuits, wet races or other seasons."
+  ]
+}

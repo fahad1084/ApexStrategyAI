@@ -37,6 +37,7 @@ cd ../frontend && npm test                   # Vitest
 | Dataset expansion | `test_dataset_expansion.py` | completed-race schedule filter (testing/future/too-recent excluded), season ranges, season-based chronological split + overlap/order errors |
 | Normalisation & duplicates | `test_dataset_expansion.py` | cross-season coercion keeps missing as NA, per-season duplicate counts, ambiguous event names, schema differences |
 | Coverage report | `test_dataset_expansion.py` | per-season raw/usable/excluded laps, feature availability, failed sessions, regulation era |
+| Model comparison | `test_compare.py` | identical-test-set enforcement, MAE/RMSE, paired race bootstrap sign/CI, leakage-check detection, coverage adequacy flag |
 | Download robustness | `test_dataset_expansion.py` | resumable manifest persisted across runs; incomplete FastF1 loads detected |
 
 ## Backend integration tests (`backend/tests/integration`)
