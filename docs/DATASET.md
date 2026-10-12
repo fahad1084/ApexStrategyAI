@@ -45,6 +45,20 @@ First failing rule is recorded in `exclusion_reason`.
 
 Duplicates on (season, event, session, driver, lap) are dropped (0 found). Wet laps are kept but flagged via `rainfall` (98 laps, all in the 2023 Belgian GP).
 
+## Regulation eras (relevant for the 2020–2026 expansion)
+
+Labels come from `ml/src/quality.py: regulation_era` and appear in the per-season report.
+
+| Seasons | Era | What changes for lap-time modelling |
+|---|---|---|
+| 2020–2021 | Wide-car aero rules (from 2017); 2021 trimmed floor downforce | Highest downforce of the period; 2020 calendar was COVID-reshaped (17 races, several circuits used twice, e.g. Austria/Styria, Bahrain/Sakhir) |
+| 2022–2025 | Ground-effect cars, 18-inch tyres | Heavier cars and different tyre construction change degradation and warm-up behaviour; absolute lap times shifted at the 2022 reset |
+| 2026 | New power-unit and chassis rules: roughly half the power electric, active aerodynamics, smaller and lighter cars | Energy deployment/harvesting shapes lap-to-lap pace in new ways; the 2026 test set is therefore a genuine out-of-era test |
+
+Mitigations: the model predicts the **delta** to the driver's own recent laps, so absolute era-level pace shifts largely cancel; split is chronological (train 2020–2024, validate 2025, test 2026), so the 2026 score measures transfer to a new era rather than interpolation. The era is *not* a model input (keeping the feature contract unchanged lets the original model be evaluated on the same 2026 races).
+
+Other notes: only the main **Race** session is used (sprint races excluded); wet and mixed-condition races are kept and flagged via `rainfall`; compounds are FastF1's normalised SOFT/MEDIUM/HARD/INTERMEDIATE/WET labels.
+
 ## Feature engineering
 See `backend/app/ml/feature_builder.py` (single source of truth):
 - **Sequence** (5 previous representative laps, oldest first): lap-time delta vs. their mean, tyre age, race progress (lap/total laps), laps before target, track temperature, missing flags, compound one-hot.

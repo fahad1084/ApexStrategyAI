@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+</head><body style="margin:0">
+<title>ApexStrategy AI Prototype</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:ital,wght@0,600;1,600;1,700;1,800&family=Saira+Condensed:wght@500;600;700&family=Manrope:wght@400;500;600;700&family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: one race context bar on top, every screen reads along a shared lap axis; provenance (actual / predicted / simulated) is marked by form as well as colour. */
+:root{
+  --bg:#EDF0F3;--surface:#FFFFFF;--sunk:#E2E7EC;--ink:#121C28;--ink2:#4A5868;--line:#CBD3DC;
+  --accent:#1F4FD8;--on-accent:#FFFFFF;--pred:#A8287F;--sim:#A35C00;--good:#0F7B55;--bad:#C22B2B;
+  --soft:#D5362E;--med:#E3AE00;--hard:#B9C3CE;--on-soft:#FFFFFF;--on-tyre:#121C28;
+  --c1:#1F4FD8;--c2:#D4571A;--c3:#0E8A7A;--c4:#7A4CC2;--accent2:var(--accent);--glow1:transparent;--glow2:transparent;
+  --display:"Saira Condensed","Arial Narrow",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E151D;--surface:#16202B;--sunk:#0A1016;--ink:#E8EDF2;--ink2:#9AA8B6;--line:#2A3745;
+  --accent:#6C93FF;--on-accent:#0A1016;--pred:#E57BC4;--sim:#F0A63C;--good:#4CC79A;--bad:#FF7B72;
+  --soft:#F0554C;--med:#F2C230;--hard:#E4E9EE;--on-soft:#16202B;--on-tyre:#121C28;
+  --c1:#6C93FF;--c2:#FF8B4D;--c3:#3CC9B6;--c4:#B08CF0;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E151D;--surface:#16202B;--sunk:#0A1016;--ink:#E8EDF2;--ink2:#9AA8B6;--line:#2A3745;
+  --accent:#6C93FF;--on-accent:#0A1016;--pred:#E57BC4;--sim:#F0A63C;--good:#4CC79A;--bad:#FF7B72;
+  --soft:#F0554C;--med:#F2C230;--hard:#E4E9EE;--on-soft:#16202B;--on-tyre:#121C28;
+  --c1:#6C93FF;--c2:#FF8B4D;--c3:#3CC9B6;--c4:#B08CF0;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,28px);padding-block:0 48px}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:.01em;margin:0;text-wrap:balance;line-height:1.15}
+h1{font-size:28px}h2{font-size:22px}h3{font-size:18px}
+p{margin:0}
+p a,td a{color:var(--accent)}
+.mono,td.n,th.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)}
+.lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* shell */
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding-block:14px}
+.brand{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:.02em;display:flex;align-items:center;gap:8px}
+.brand i{width:22px;height:14px;display:inline-block;background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 8px);transform:skewX(-18deg)}
+.brand span{color:var(--accent)}
+.ctx{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto;align-items:end}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:0}
+select,input[type=number]{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:6px 8px;max-width:100%}
+input[type=number]{width:84px;font-family:var(--mono)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.demo{font-size:12px;border:1px dashed var(--sim);color:var(--sim);padding:3px 8px;border-radius:3px;font-weight:600;white-space:nowrap}
+nav{display:flex;gap:2px;overflow-x:auto;border-bottom:2px solid var(--ink);margin-bottom:20px}
+nav a{font-family:var(--display);font-size:18px;font-weight:600;padding:8px 14px;color:var(--ink2);text-decoration:none;white-space:nowrap;border-radius:4px 4px 0 0}
+nav a:hover{color:var(--ink);background:var(--sunk)}
+nav a[aria-current]{background:var(--ink);color:var(--bg)}
+nav a.notes{margin-left:auto}
+.btn{font:600 14px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 12px;border-radius:4px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+a.btn{text-decoration:none;display:inline-block}
+
+/* layout */
+.stack{display:flex;flex-direction:column;gap:18px}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.split{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:900px){.split{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.chead{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.stats>div{background:var(--surface);padding:12px 14px}
+.stats b{display:block;font:600 22px var(--mono);font-variant-numeric:tabular-nums;margin-top:2px}
+
+/* provenance badges */
+.bd{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.bd::before{content:"";width:16px;height:10px;display:inline-block}
+.bd.act{color:var(--ink)}.bd.act::before{background:var(--ink)}
+.bd.prd{color:var(--pred)}.bd.prd::before{border:2px dashed var(--pred)}
+.bd.sim{color:var(--sim)}.bd.sim::before{background:repeating-linear-gradient(135deg,var(--sim) 0 2px,transparent 2px 5px);border:1px solid var(--sim)}
+
+/* tyres */
+.ty{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font:600 11px var(--mono);border:3px solid;background:var(--surface);color:var(--ink)}
+.ty.S{border-color:var(--soft)}.ty.M{border-color:var(--med)}.ty.H{border-color:var(--hard)}
+.sbar{display:flex;height:30px;border-radius:3px;overflow:hidden;gap:2px;background:var(--ink)}
+.sbar>div{display:flex;align-items:center;padding-inline:6px;font:600 12px var(--mono);white-space:nowrap;overflow:hidden;min-width:0;color:var(--on-tyre)}
+.sbar .S{background:var(--soft);color:var(--on-soft)}.sbar .M{background:var(--med)}.sbar .H{background:var(--hard)}
+.axis{display:flex;justify-content:space-between;font:11px var(--mono);color:var(--ink2);margin-top:3px}
+.tl{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px 10px;align-items:center}
+
+/* tables */
+.tw{overflow-x:auto}
+.tw.tall{max-height:330px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);position:sticky;top:0;background:var(--surface)}
+th.n,td.n{text-align:right}
+.notes td,.notes th{white-space:normal;vertical-align:top}
+
+/* charts */
+.chart{position:relative;min-width:0}
+.chart svg{display:block;width:100%;height:auto}
+.chart text{font:11px var(--mono);fill:var(--ink2)}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--ink);color:var(--bg);font:12px var(--mono);padding:6px 8px;border-radius:4px;white-space:nowrap;z-index:2}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg svg{flex:none}
+
+/* states */
+.note{border-left:3px solid var(--sim);background:var(--sunk);padding:10px 12px;font-size:14px;border-radius:0 4px 4px 0}
+.err{border-left:3px solid var(--bad);background:var(--sunk);padding:10px 12px;font-size:14px;border-radius:0 4px 4px 0}
+.err b{color:var(--bad)}
+.empty{border:1px dashed var(--line);border-radius:6px;padding:22px;text-align:center;color:var(--ink2)}
+.skel{height:18px;border-radius:3px;background:var(--sunk);animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.big{font:600 clamp(36px,7vw,56px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--pred)}
+.plan{border:1px solid var(--line);border-radius:5px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.plan .sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+.srow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;font-size:14px}
+.pos{color:var(--bad)}.neg{color:var(--good)}
+
+/* notes */
+.prose{max-width:70ch}.prose p+p{margin-top:10px}
+.prose li{margin-bottom:5px}
+pre{background:var(--sunk);padding:12px;border-radius:5px;overflow-x:auto;font:12.5px/1.5 var(--mono);margin:0}
+.thumb{aspect-ratio:16/10;max-width:100%;border-radius:4px;padding:6px;display:grid;gap:4px;border:1px solid var(--line)}
+.thumb i{display:block;border-radius:2px}
+
+/* ---------- Podium ---------- */
+:root[data-skin="podium"]{--bg:#0B1026;--surface:#131A3A;--sunk:#080C1D;--ink:#F3F0E6;--ink2:#A3A9C4;--line:#283058;--accent:#E3B755;--on-accent:#0B1026;--accent2:#F6E2A6;--pred:#8FC7FF;--sim:#FF9F6B;--good:#63DDB0;--bad:#FF7A7A;--soft:#FF5A5A;--med:#F2C230;--hard:#F3F0E6;--on-soft:#0B1026;--on-tyre:#0B1026;--c1:#8FC7FF;--c2:#E3B755;--c3:#63DDB0;--c4:#D8A6FF;--display:"Saira Condensed","Arial Narrow",sans-serif;--body:"Barlow",system-ui,sans-serif;color-scheme:dark}
+[data-skin="podium"] body{font-size:16px;background:radial-gradient(1000px 500px at 50% -15%,rgb(227 183 85/.14),transparent 65%),var(--bg);background-repeat:no-repeat}
+[data-skin="podium"] h1,[data-skin="podium"] h2,[data-skin="podium"] h3{letter-spacing:.03em;font-weight:600}
+[data-skin="podium"] h1{font-size:36px}
+[data-skin="podium"] .card{border-radius:22px;padding:24px;box-shadow:inset 0 1px 0 rgb(246 226 166/.14)}
+[data-skin="podium"] .chead h2::after{content:"";display:block;width:36px;height:2px;background:var(--accent);margin-top:6px}
+[data-skin="podium"] nav{border-bottom:1px solid var(--line);justify-content:safe center;gap:4px}[data-skin="podium"] nav a{font-size:16px;padding:8px 10px}
+[data-skin="podium"] nav a{background:none;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px}
+[data-skin="podium"] nav a.notes{margin-left:0}
+[data-skin="podium"] nav a[aria-current]{background:none;color:var(--accent);border-bottom-color:var(--accent)}
+[data-skin="podium"] .btn{border-radius:999px;padding-inline:14px}[data-skin="podium"] select,[data-skin="podium"] input[type=number]{border-radius:10px}
+[data-skin="podium"] .btn.pri{background:linear-gradient(180deg,var(--accent2),var(--accent));color:var(--on-accent);border-color:transparent}
+[data-skin="podium"] .stats{border-radius:22px}
+[data-skin="podium"] .stats b{color:var(--accent2);font:600 30px var(--display)}
+[data-skin="podium"] .sbar{border-radius:999px}
+[data-skin="podium"] .brand span{color:var(--accent)}
+
+/* ---------- motion ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+@keyframes flash{from{background:var(--accent);color:var(--on-accent)}}
+@media (prefers-reduced-motion:no-preference){
+ .enter>*>*{animation:rise .4s cubic-bezier(.2,.7,.2,1) both}
+ .enter>*>*:nth-child(2){animation-delay:.06s}.enter>*>*:nth-child(3){animation-delay:.12s}.enter>*>*:nth-child(4){animation-delay:.18s}.enter>*>*:nth-child(n+5){animation-delay:.24s}
+ .enter .sbar>div{animation:grow .6s cubic-bezier(.2,.7,.2,1) .2s both;transform-origin:left}
+ svg.an path.ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1s ease-out .15s forwards}
+ svg.an path.dl,svg.an circle{animation:fade .7s ease-out .3s both}
+ .btn,nav a,select,input,.card{transition:background-color .15s,color .15s,border-color .15s,transform .12s,box-shadow .15s}
+ .btn:active{transform:scale(.96)}
+ .btn.pri:hover{transform:translateY(-1px);box-shadow:0 3px 10px rgb(0 0 0/.18)}
+ tbody tr,tr{transition:background-color .12s}
+ .flash{animation:flash .9s ease-out;border-radius:3px}
+ .tip{animation:fade .12s}
+}
+tr:hover td{background:var(--sunk)}
+
+/* ---------- landing + replay ---------- */
+.brand{color:var(--ink);text-decoration:none}
+.home #nav,.home .ac{display:none}
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;align-items:center;padding-block:28px 12px}
+.hero h1{font-size:clamp(46px,8vw,92px);line-height:.92}
+.hero h1 em{font-style:inherit;color:var(--accent)}
+.hero p.lead{font-size:18px;max-width:52ch;color:var(--ink2)}
+.btn.lg{font-size:16px;padding:11px 20px}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.feat a.card{text-decoration:none;color:var(--ink)}
+.feat a.card:hover{border-color:var(--accent)}
+.feat .go{color:var(--accent);font-weight:600}
+.pipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;list-style:none;margin:0;padding:0;counter-reset:s}
+.pipe li{counter-increment:s;border-top:3px solid var(--accent);padding-top:8px;font-size:14px;color:var(--ink2)}
+.pipe li b{display:block;color:var(--ink);font:600 18px var(--display)}
+.pipe li::before{content:counter(s);font:600 13px var(--mono);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips span{border:1px solid var(--line);border-radius:999px;padding:3px 12px;font:13px var(--mono);background:var(--surface)}
+.map{width:100%;height:auto;display:block}
+.map .trk{fill:none;stroke:var(--line);stroke-width:16;stroke-linejoin:round}
+.map .mid{fill:none;stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 5}
+.map text{font:600 9px var(--mono);fill:var(--ink)}
+.rpc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+@media (max-width:800px){.rpc{grid-template-columns:minmax(0,1fr)}}
+.clock{font:600 26px var(--mono);font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:no-preference){.hero h1{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}.feat a.card:hover{transform:translateY(-3px)}}
+
+/* ---------- customise: layout + density ---------- */
+.cust{position:relative}.cust summary{list-style:none}.cust summary::-webkit-details-marker{display:none}
+.cust .pop{position:absolute;right:0;top:calc(100% + 6px);z-index:5;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:12px;display:grid;gap:10px;width:230px;max-width:calc(100vw - 32px);box-shadow:0 8px 24px rgb(0 0 0/.3)}
+@media (max-width:700px){.cust .pop{right:auto;left:0}}
+@media (min-width:900px){
+ [data-nav="side"] .wrap:not(.home){display:grid;grid-template-columns:190px minmax(0,1fr);column-gap:22px;align-items:start}
+ [data-nav="side"] .wrap:not(.home) .top{grid-column:1/-1}
+ [data-nav="side"] .wrap:not(.home) nav{flex-direction:column;border-bottom:0;gap:6px;overflow:visible;position:sticky;top:12px}
+ [data-nav="side"] .wrap:not(.home) nav a.notes{margin-left:0;margin-top:14px}}
+[data-dens="compact"] body{font-size:13.5px}
+[data-dens="compact"] .card{padding:12px;gap:8px}
+[data-dens="compact"] .stack,[data-dens="compact"] .g2,[data-dens="compact"] .split,[data-dens="compact"] .rpc{gap:10px}
+[data-dens="compact"] h1{font-size:26px}[data-dens="compact"] h2{font-size:18px}
+[data-dens="compact"] .stats>div{padding:8px 12px}[data-dens="compact"] .stats b{font-size:20px}
+[data-dens="compact"] th,[data-dens="compact"] td{padding:3px 8px}
+.scband{position:relative;height:10px}.scband i{position:absolute;top:0;height:100%;background:repeating-linear-gradient(135deg,var(--sim) 0 3px,transparent 3px 6px);border:1px solid var(--sim)}
+
+/* ---------- architecture ---------- */
+.layer{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--sunk)}
+@media (max-width:600px){.layer{grid-template-columns:minmax(0,1fr)}}
+.layer b{font:600 16px var(--display)}
+.calls{text-align:center;color:var(--ink2);font:12px var(--mono)}
+.dia svg{display:block;min-width:740px;width:100%;height:auto}
+.dia text{font:10.5px var(--mono);fill:var(--ink)}
+.dia .st{fill:var(--ink2)}.dia .hd{font-weight:600;font-size:11.5px}
+.dia rect{fill:var(--sunk);stroke:var(--ink2)}
+.dia line,.dia path{stroke:var(--ink2);fill:none}
+.dia .dsh{stroke-dasharray:5 4}
+.dia .ah{fill:var(--ink2);stroke:none}.dia .tri{fill:var(--surface)}
+.pill{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--mono);padding:2px 10px;border-radius:999px;border:1px solid;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--good)}.pill.no{color:var(--bad)}.pill.wt{color:var(--ink2)}
+@media (prefers-reduced-motion:no-preference){.pill.ok::before{animation:pulse 1.2s infinite alternate}}
+
+.brand svg{flex:none}
+.lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:18px}
+.lock{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.02em;line-height:1;white-space:nowrap}
+[data-skin="nightrace"] .lock{font-style:italic;text-transform:uppercase}
+.lock span{color:var(--accent)}
+.onlight{--ink:#0B1026;--ink2:#555B6B;--accent:#8A5F00;--accent2:#B98A1E;--surface:#FFFFFF;--hard:#B5BDC8;background:#FFFFFF;color:#0C0D12;border-radius:6px;padding:12px}
+.onlight .lock{font-size:22px}
+.card.sel{border-color:var(--accent);outline:2px solid var(--accent)}
+
+.ldr{display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:600}
+.tile{background:linear-gradient(135deg,var(--accent),var(--accent2));display:inline-flex;align-items:center;justify-content:center;color:var(--on-accent);flex:none}
+.lock.lkb{font-size:clamp(34px,6vw,60px)}
+[data-skin="nightrace"] .lock span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:3px}
+.onlight .lock span,.tile.lock span{background:none;color:var(--accent)}
+#splash{display:none}
+#splash.on{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;transition:opacity .45s}
+#splash.out{opacity:0}
+#splash .ldraw{animation-duration:1.2s;animation-delay:.1s}#splash .lpop{animation-delay:1.1s}
+@keyframes lpop{from{transform:scale(0)}}
+@media (prefers-reduced-motion:no-preference){.ldraw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.8s cubic-bezier(.3,.7,.2,1) .3s forwards}.lpop{transform-origin:60px 91px;animation:lpop .5s cubic-bezier(.2,1.6,.4,1) 1.9s both}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gLogo" gradientUnits="userSpaceOnUse" x1="0" y1="120" x2="120" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--accent2)"/></linearGradient></defs></svg>
+<div id="splash" aria-hidden="true"></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#home" id="brand"></a>
+    <span class="demo" title="All lap times are synthetic. Drivers are fictional.">Demo data · illustrative results</span>
+    <div class="ctx">
+      <label class="fld ac"><span class="lbl">Season</span><select id="season"><option>2024</option></select></label>
+      <label class="fld ac"><span class="lbl">Race</span><select id="race"></select></label>
+      <label class="fld ac"><span class="lbl">Driver</span><select id="driver"></select></label>
+    </div>
+  </header>
+  <nav id="nav" aria-label="Screens"></nav>
+  <main id="app"></main>
+</div>
+
+<script>
+/* ---------- demo data (synthetic) ---------- */
+const RACES={
+ gbr:{name:'British GP · Silverstone',laps:52,base:89.6,pit:20.5,deg:{S:.115,M:.07,H:.042},off:{S:-.75,M:0,H:.6},temp:31},
+ ita:{name:'Italian GP · Monza',laps:53,base:82.4,pit:24,deg:{S:.09,M:.052,H:.03},off:{S:-.6,M:0,H:.5},temp:38},
+ bhr:{name:'Bahrain GP · Sakhir',laps:57,base:94.1,pit:22.5,deg:{S:.15,M:.095,H:.06},off:{S:-.9,M:0,H:.65},temp:29}};
+const DRIVERS={REY:{name:'A. Reyes',team:'Northwind Racing',off:0,strat:[['M',.4],['H',1]]},
+ LIN:{name:'K. Lindqvist',team:'Northwind Racing',off:.12,strat:[['S',.27],['M',.63],['M',1]]},
+ OKA:{name:'T. Okafor',team:'Halcyon GP',off:.25,strat:[['H',.54],['M',1]]},
+ HAD:{name:'M. Haddad',team:'Halcyon GP',off:.38,strat:[['M',.33],['H',.71],['S',1]]}};
+const DCOL={REY:'--c1',LIN:'--c2',OKA:'--c3',HAD:'--c4'};
+const LIFE={S:16,M:26,H:38}, CNAME={S:'Soft',M:'Medium',H:'Hard'};
+const PRESETS=[['One-stop  M → H',[['M',.4],['H',1]]],['Two-stop  S → M → M',[['S',.25],['M',.62],['M',1]]],['One-stop  H → M',[['H',.55],['M',1]]],['Two-stop  M → H → S',[['M',.33],['H',.75],['S',1]]]];
+const PCOL=['--c1','--c2','--c3'];
+
+function rng(str){let h=1779033703;for(const ch of str)h=Math.imul(h^ch.charCodeAt(0),3432918353);let a=h>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const gauss=r=>(r()+r()+r()-1.5)*1.15;
+const mk=(strat,N)=>strat.map(([c,f],i)=>({c,end:i==strat.length-1?N:Math.round(f*N)}));
+function parts(R,c,age,lap,a){const wear=R.deg[c]*a.degK*age+(age>LIFE[c]?.012*(age-LIFE[c])**2:0);return{wear,comp:R.off[c],t:R.base+R.off[c]+wear+a.fuel*(R.laps-lap)}}
+function simulate(R,stints,a,off=0){const out=[],sc=a.sc&&a.sc.on?a.sc:null;let start=1;stints.forEach((s,i)=>{for(let l=start;l<=s.end;l++){const age=l-start+1,p=parts(R,s.c,age,l,a),pit=l===s.end&&i<stints.length-1,isSC=!!sc&&l>=sc.lap&&l<sc.lap+sc.len,pc=pit?a.pit*(isSC?.45:1):0;
+  out.push({lap:l,c:s.c,age,stint:i+1,pit,sc:isSC,pc,wear:isSC?0:p.wear,comp:isSC?0:p.comp,t:(isSC?R.base*1.35:p.t)+off+(l===1?4:0)+pc})}start=s.end+1});return out}
+const defA=R=>({pit:R.pit,degK:1,fuel:.032,sc:{on:false,lap:Math.round(R.laps*.4),len:4}});
+const optKey=()=>S.race+JSON.stringify(S.as);
+function optimise(){const R=RACES[S.race],N=R.laps,C=['S','M','H'];let best=null,n=0;const tr=st=>{if(new Set(st.map(x=>x.c)).size<2)return;n++;const t=simulate(R,st,S.as).reduce((s,x)=>s+x.t,0);if(!best||t<best.total)best={stints:st,total:t}};
+ for(const a of C)for(const b of C){for(let p=4;p<=N-4;p++)tr([{c:a,end:p},{c:b,end:N}]);for(const c of C)for(let p=4;p<=N-8;p++)for(let q=p+4;q<=N-4;q++)tr([{c:a,end:p},{c:b,end:q},{c,end:N}])}
+ S.opt={...best,n,key:optKey()}}
+const cache={};
+function actual(rid,d){const k=rid+d;if(cache[k])return cache[k];const R=RACES[rid],D=DRIVERS[d],r=rng(k),r2=rng(k+'p');
+  const laps=simulate(R,mk(D.strat,R.laps),defA(R),D.off);
+  laps.forEach((L,i)=>{const clean=L.t;L.t=clean+gauss(r)*.22+(r()<.06?.5+r():0);L.pred=clean+.13*Math.sin(L.lap*.7+D.off*9)+gauss(r2)*.1;
+    const prev=[];for(let j=i-1;j>=0&&prev.length<3;j--)if(!laps[j].pit&&laps[j].lap>1)prev.push(laps[j].t);
+    L.base=prev.length?prev.reduce((x,y)=>x+y)/prev.length:null});
+  return cache[k]=laps}
+const clean=l=>l.filter(x=>!x.pit&&x.lap>1);
+function evalRows(rid){return Object.keys(DRIVERS).flatMap(d=>clean(actual(rid,d)).filter(x=>x.base!=null).map(x=>({...x,d})))}
+const mae=(r,k)=>r.reduce((s,x)=>s+Math.abs(x[k]-x.t),0)/r.length;
+const rmse=(r,k)=>Math.sqrt(r.reduce((s,x)=>s+(x[k]-x.t)**2,0)/r.length);
+
+/* ---------- formatting ---------- */
+const fl=(s,d=3)=>{const m=Math.floor(s/60),r=(s-m*60).toFixed(d);return m+':'+(r<10?'0':'')+r};
+const fr=s=>{const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=(s%60).toFixed(1);return h+':'+String(m).padStart(2,'0')+':'+(r<10?'0':'')+r};
+const sg=(v,d=1)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
+const ty=c=>`<span class="ty ${c}" title="${CNAME[c]}">${c}</span>`;
+const bd=k=>({act:'<span class="bd act">Actual</span>',prd:'<span class="bd prd">Predicted</span>',sim:'<span class="bd sim">Simulated</span>'})[k];
+const sbar=(st,N)=>{let s=1;return`<div class="sbar">${st.map(x=>{const n=x.end-s+1;s=x.end+1;return`<div class="${x.c}" style="flex:${n} 1 0" title="${CNAME[x.c]}, ${n} laps">${x.c} ${n}</div>`}).join('')}</div>`};
+const lapAxis=N=>`<div class="axis"><span>Lap 1</span><span>${Math.round(N/4)}</span><span>${Math.round(N/2)}</span><span>${Math.round(N*3/4)}</span><span>${N}</span></div>`;
+const legLine=(col,dash,txt)=>`<span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" style="stroke:var(${col})" stroke-width="2.5" ${dash?'stroke-dasharray="5 4"':''}/></svg>${txt}</span>`;
+const legDot=(col,txt,hollow)=>`<span><svg width="12" height="12"><circle cx="6" cy="6" r="4" style="stroke:var(${col});fill:${hollow?'var(--surface)':`var(${col})`}" stroke-width="2"/></svg>${txt}</span>`;
+
+/* ---------- chart ---------- */
+function nice(a,b,n){const raw=(b-a)/n,p=10**Math.floor(Math.log10(raw)),f=raw/p,st=(f<1.5?1:f<3.5?2:f<7.5?5:10)*p,o=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)o.push(+v.toFixed(6));return o}
+function chart(id,o){const el=document.getElementById(id);if(!el)return;const W=Math.max(300,el.clientWidth||720),H=o.h||250,m={l:74,r:12,t:10,b:40};
+  const all=o.series.flatMap(s=>s.pts);if(!all.length){el.innerHTML='<div class="empty">No laps to show.</div>';return}
+  let x0=o.x0??Math.min(...all.map(p=>p[0])),x1=o.x1??Math.max(...all.map(p=>p[0])),y0=Math.min(...all.map(p=>p[1])),y1=Math.max(...all.map(p=>p[1]));
+  if(o.y0!=null){y0=o.y0;y1=o.y1}else{const pad=(y1-y0)*.08||.5;y0-=pad;y1+=pad}
+  const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0)*(H-m.t-m.b),yf=o.yf||(v=>v.toFixed(1)),xf=o.xf||(v=>v);
+  let s=`<svg class="${A?'an':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label||'Chart'}">`;
+  nice(y0,y1,5).forEach(v=>s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${yf(v)}</text>`);
+  nice(x0,x1,W<480?5:10).forEach(v=>s+=`<text x="${X(v)}" y="${H-m.b+15}" text-anchor="middle">${xf(v)}</text>`);
+  s+=`<text x="${(m.l+W-m.r)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text><text transform="translate(12 ${(H-m.b+m.t)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  (o.vlines||[]).forEach(v=>s+=`<line x1="${X(v.x)}" x2="${X(v.x)}" y1="${m.t}" y2="${H-m.b}" style="stroke:var(${v.col})" stroke-dasharray="2 3"/>`);
+  o.series.forEach(z=>{const st=`stroke:var(${z.col})`;
+    if(z.dots)z.pts.forEach(p=>s+=`<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="${z.r||2.6}" style="${st};fill:${z.hollow?'var(--surface)':`var(${z.col})`}" stroke-width="1.5"/>`);
+    else{let d='',prev=null;z.pts.forEach(p=>{d+=(prev==null||(z.gap&&p[0]-prev>1.5)?'M':'L')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);prev=p[0]});
+      s+=`<path d="${d}" fill="none" style="${st}" stroke-width="${z.w||2}" ${z.dash?'class="dl" stroke-dasharray="6 4"':'class="ln" pathLength="1"'} stroke-linejoin="round"/>`}});
+  s+=`<line class="cur" y1="${m.t}" y2="${H-m.b}" style="stroke:var(--ink2)" visibility="hidden"/></svg><div class="tip" hidden></div>`;
+  el.innerHTML=s;el._o={o,W,m,x0,x1,X}}
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.chart');if(!el||!el._o)return;const{o,W,m,x0,x1,X}=el._o;if(o.notip)return;
+  const r=el.getBoundingClientRect(),px=(e.clientX-r.left)/r.width*W,xv=x0+(px-m.l)/(W-m.l-m.r)*(x1-x0);let bx=null,rows=[];
+  o.series.filter(z=>z.name).forEach(z=>{let b=null;z.pts.forEach(p=>{if(!b||Math.abs(p[0]-xv)<Math.abs(b[0]-xv))b=p});if(b&&Math.abs(b[0]-xv)<=(x1-x0)*.03+1){bx=bx??b[0];if(b[0]===bx)rows.push(z.name+'  '+(o.tf||o.yf||(v=>v.toFixed(2)))(b[1]))}});
+  const tip=el.querySelector('.tip'),cur=el.querySelector('.cur');if(bx==null){tip.hidden=true;return}
+  tip.innerHTML=`${o.xl} ${(o.xf||(v=>v))(bx)}<br>`+rows.join('<br>');tip.hidden=false;const f=X(bx)/W;tip.style.left=f>.6?'auto':f*100+2+'%';tip.style.right=f>.6?(1-f)*100+2+'%':'auto';
+  cur.setAttribute('visibility','visible');cur.setAttribute('x1',X(bx));cur.setAttribute('x2',X(bx))});
+document.addEventListener('pointerleave',e=>{const el=e.target.closest&&e.target.closest('.chart');if(el){const t=el.querySelector('.tip');if(t)t.hidden=true}},true);
+
+let A=0;const DS=document.documentElement.dataset,OPT={accent:['accent','ember'],navm:['nav','tabs'],dens:['dens','roomy']};
+function setOpt(id,v){DS[OPT[id][0]]=v;try{localStorage.setItem('o_'+id,v)}catch(e){}}
+
+function setSkin(){DS.skin='podium';DS.nav='tabs'}
+setSkin();
+/* ---------- state ---------- */
+const S={view:'overview',race:'gbr',driver:'REY',cmp:['REY','LIN'],hidePit:true,
+  rp:{T:0,play:!matchMedia('(prefers-reduced-motion:reduce)').matches,speed:60},pred:{c:'M',age:12,lap:20,temp:31,status:'idle',res:null,err:'',pstate:'live'},plans:[],as:null,saved:[]};
+function resetRace(){const R=RACES[S.race];S.rp.T=0;S.as=defA(R);S.plans=[0,1].map(i=>({preset:i,stints:mk(PRESETS[i][1],R.laps)}));S.pred={...S.pred,lap:Math.min(S.pred.lap,R.laps),temp:R.temp,status:'idle',res:null,err:''}}
+resetRace();
+const VIEWS=[['overview','Overview'],['explorer','Race explorer'],['replay','Race replay'],['predict','Lap-time prediction'],['strategy','Strategy simulator'],['model','Model evaluation'],['arch','Architecture'],['logo','Brand'],['notes','Design notes']];
+const $=id=>document.getElementById(id);
+
+/* ---------- views ---------- */
+function vOverview(){const R=RACES[S.race],D=DRIVERS[S.driver],L=actual(S.race,S.driver),cl=clean(L),best=Math.min(...cl.map(x=>x.t)),med=[...cl].sort((a,b)=>a.t-b.t)[cl.length>>1].t,st=mk(D.strat,R.laps);
+  return`<div class="stack">
+  <div class="row" style="justify-content:space-between"><div><h1>${R.name}</h1><p class="muted">${D.name} · ${D.team} · ${R.laps} laps</p></div>
+    <a class="btn pri" href="#strategy">Compare pit strategies for this race</a></div>
+  <div class="stats"><div><span class="lbl">Race distance</span><b>${R.laps} laps</b></div><div><span class="lbl">Pit stops</span><b>${st.length-1}</b></div>
+    <div><span class="lbl">Fastest lap</span><b>${fl(best)}</b></div><div><span class="lbl">Median clean lap</span><b>${fl(med)}</b></div><div><span class="lbl">Pit-lane time loss</span><b>${R.pit.toFixed(1)} s</b></div></div>
+  <section class="card"><div class="chead"><h2>Race pace</h2>${bd('act')}</div>
+    <div class="leg">${legLine(DCOL[S.driver],0,D.name+' lap time')}<span class="muted">Pit laps and lap 1 hidden</span></div>
+    <div class="chart" id="ch1"></div>
+    <div><span class="lbl">Tyre stints</span>${sbar(st,R.laps)}${lapAxis(R.laps)}</div></section>
+  <div class="g2">
+    <section class="card"><div class="chead"><h2>Saved comparisons</h2>${bd('sim')}</div>
+      ${S.saved.length?`<div class="tw"><table><tr><th>Race</th><th>Best plan</th><th class="n">Margin</th><th></th></tr>${S.saved.map((s,i)=>`<tr><td>${RACES[s.race].name.split(' · ')[0]}</td><td>${s.best}</td><td class="n">${s.margin.toFixed(1)} s</td><td><button class="btn sm" data-load="${i}">Open</button></td></tr>`).join('')}</table></div>`
+      :`<div class="empty">No saved comparisons yet.<br>Run a comparison in the strategy simulator and save it to see it here.</div>`}</section>
+    <section class="card"><div class="chead"><h2>Where to go next</h2></div>
+      <p><a href="#explorer">Race explorer</a> compares drivers lap by lap. <a href="#predict">Lap-time prediction</a> estimates a single lap from tyre and fuel inputs. <a href="#model">Model evaluation</a> shows how far the estimates sit from actual laps.</p>
+      <p class="note">This prototype runs on synthetic lap times and fictional drivers. No trained model or backend is connected.</p></section>
+  </div></div>`}
+function dOverview(){const L=clean(actual(S.race,S.driver));chart('ch1',{series:[{name:S.driver,col:DCOL[S.driver],pts:L.map(x=>[x.lap,x.t]),gap:1}],xl:'Lap',yl:'Lap time',yf:v=>fl(v,1),tf:v=>fl(v),x0:1,x1:RACES[S.race].laps,label:'Lap times by lap'})}
+
+function vExplorer(){const R=RACES[S.race],L=actual(S.race,S.driver),best=Math.min(...clean(L).map(x=>x.t));
+  const stRows=S.cmp.flatMap(d=>{const l=actual(S.race,d);return[...new Set(l.map(x=>x.stint))].map(n=>{const s=l.filter(x=>x.stint===n),c=clean(s);const avg=c.reduce((a,x)=>a+x.t,0)/c.length;const slope=c.length>2?(c[c.length-1].t-c[0].t)/(c[c.length-1].lap-c[0].lap):0;
+    return`<tr><td><b style="color:var(${DCOL[d]})">${d}</b></td><td class="n">${n}</td><td>${ty(s[0].c)} ${CNAME[s[0].c]}</td><td class="n">${s[0].lap}–${s[s.length-1].lap}</td><td class="n">${fl(avg)}</td><td class="n">${sg(slope,3)} s/lap</td></tr>`})});
+  return`<div class="stack"><section class="card"><div class="chead"><h2>Lap times · ${R.name}</h2>${bd('act')}</div>
+    <div class="row"><span class="lbl">Compare drivers</span>${Object.keys(DRIVERS).map(d=>`<label><input type="checkbox" id="cmp_${d}" data-cmp="${d}" ${S.cmp.includes(d)?'checked':''}> <b style="color:var(${DCOL[d]})">${d}</b> ${DRIVERS[d].name}</label>`).join('')}
+      <label style="margin-left:auto"><input type="checkbox" id="hidePit" ${S.hidePit?'checked':''}> Hide pit laps and lap 1</label></div>
+    ${S.cmp.length?`<div class="chart" id="ch2"></div><div class="tl">${S.cmp.map(d=>`<b class="mono" style="color:var(${DCOL[d]})">${d}</b>${sbar(mk(DRIVERS[d].strat,R.laps),R.laps)}`).join('')}<span></span>${lapAxis(R.laps)}</div>`:`<div class="empty">Select at least one driver to draw the chart.</div>`}</section>
+  <div class="g2"><section class="card"><div class="chead"><h2>Stint summary</h2>${bd('act')}</div><div class="tw"><table><tr><th>Driver</th><th class="n">Stint</th><th>Tyre</th><th class="n">Laps</th><th class="n">Avg clean lap</th><th class="n">Pace trend</th></tr>${stRows.join('')||'<tr><td colspan="6" class="muted">No drivers selected.</td></tr>'}</table></div>
+    <p class="muted" style="font-size:13px">Pace trend is the change in lap time per lap across the stint. Fuel burn makes it look smaller than true tyre wear.</p></section>
+  <section class="card"><div class="chead"><h2>Lap table · ${DRIVERS[S.driver].name}</h2>${bd('act')}</div><div class="tw tall"><table><tr><th class="n">Lap</th><th>Tyre</th><th class="n">Tyre age</th><th class="n">Lap time</th><th class="n">To best</th></tr>
+    ${L.map(x=>`<tr><td class="n">${x.lap}</td><td>${ty(x.c)}</td><td class="n">${x.age}</td><td class="n">${fl(x.t)}</td><td class="n">${x.pit?'<span class="muted">pit stop</span>':x.lap==1?'<span class="muted">start</span>':'+'+(x.t-best).toFixed(3)}</td></tr>`).join('')}</table></div></section></div></div>`}
+function dExplorer(){if(!S.cmp.length)return;chart('ch2',{series:S.cmp.map(d=>{const l=actual(S.race,d);return{name:d,col:DCOL[d],gap:1,pts:(S.hidePit?clean(l):l).map(x=>[x.lap,x.t])}}),xl:'Lap',yl:'Lap time',yf:v=>fl(v,1),tf:v=>fl(v),x0:1,x1:RACES[S.race].laps,h:280})}
+
+function predict(R,p,off){const a=defA(R);return parts(R,p.c,p.age,p.lap,a).t+off+(p.temp-R.temp)*.012}
+function vPredict(){const R=RACES[S.race],p=S.pred,rows=evalRows(S.race),m=mae(rows,'pred');let res;
+  if(p.pstate==='loading'||p.status==='loading')res=`<div class="stack" aria-busy="true">${loader(64,'Estimating lap time…')}<div class="skel" style="height:56px;width:60%"></div><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="height:180px"></div></div>`;
+  else if(p.pstate==='error')res=`<div class="err"><b>The prediction service did not respond.</b><br>Check that the API is running, then try again. Your inputs are kept.</div><div><button class="btn" id="retry">Try again</button></div>`;
+  else if(p.err)res=`<div class="err"><b>Check the inputs.</b><br>${p.err}</div>`;
+  else if(p.status==='done'){const near=clean(actual(S.race,S.driver)).filter(x=>x.c===p.res.c).sort((a,b)=>Math.abs(a.age-p.res.age)-Math.abs(b.age-p.res.age)).slice(0,3);
+    res=`<div class="row" style="align-items:end"><div><span class="lbl">Estimated lap time</span><div class="big">${fl(p.res.t)}</div></div>
+      <div><span class="lbl">Typical error</span><div class="mono" style="font-size:20px">± ${m.toFixed(2)} s</div></div></div>
+    <p class="muted">${ty(p.res.c)} ${CNAME[p.res.c]}, ${p.res.age} laps old, lap ${p.res.lap} of ${R.laps}, track ${p.res.temp} °C. The ± figure is the mean absolute error on the evaluation laps. It is an estimate of typical error, not a guarantee.</p>
+    <div class="leg">${legLine('--pred',1,'Estimate across tyre age')}${legDot('--pred','Your selection',1)}${legDot('--ink','Actual laps, fuel-adjusted to lap '+p.res.lap)}</div>
+    <div class="chart" id="ch3"></div>
+    <div><span class="lbl">Closest actual laps on this compound</span>${near.length?`<div class="tw"><table><tr><th class="n">Lap</th><th class="n">Tyre age</th><th class="n">Actual lap time</th></tr>${near.map(x=>`<tr><td class="n">${x.lap}</td><td class="n">${x.age}</td><td class="n">${fl(x.t)}</td></tr>`).join('')}</table></div>`:`<p class="muted">${DRIVERS[S.driver].name} did not run the ${CNAME[p.res.c].toLowerCase()} tyre in this race, so there are no actual laps to compare.</p>`}</div>`}
+  else res=`<div class="empty">Set the inputs and select Estimate lap time.<br>The result appears here with its typical error and nearby actual laps.</div>`;
+  return`<div class="split"><form class="card" id="pform"><div class="chead"><h2>Prediction inputs</h2></div>
+    <p class="muted">${R.name} · ${DRIVERS[S.driver].name}</p>
+    <label class="fld"><span class="lbl">Tyre compound</span><select id="p_c">${'SMH'.split('').map(c=>`<option value="${c}" ${p.c==c?'selected':''}>${CNAME[c]}</option>`).join('')}</select></label>
+    <label class="fld"><span class="lbl">Tyre age (laps)</span><input type="number" id="p_age" min="1" max="45" value="${p.age}"></label>
+    <label class="fld"><span class="lbl">Lap number (1–${R.laps})</span><input type="number" id="p_lap" min="1" max="${R.laps}" value="${p.lap}"></label>
+    <label class="fld"><span class="lbl">Track temperature (°C)</span><input type="number" id="p_temp" min="15" max="55" value="${p.temp}"></label>
+    <button class="btn pri" type="submit">Estimate lap time</button>
+    <label class="fld" style="border-top:1px solid var(--line);padding-top:10px"><span class="lbl">Prototype only · preview a state</span><select id="pstate">${[['live','Normal'],['loading','Loading'],['error','Service error']].map(([v,t])=>`<option value="${v}" ${p.pstate==v?'selected':''}>${t}</option>`).join('')}</select></label></form>
+  <section class="card"><div class="chead"><h2>Result</h2>${bd('prd')}</div>${res}</section></div>`}
+function dPredict(){const p=S.pred;if(p.status!=='done'||p.err||p.pstate!=='live')return;const R=RACES[S.race],D=DRIVERS[S.driver],q=p.res,a=defA(R);
+  chart('ch3',{h:230,series:[{name:'Estimate',col:'--pred',dash:1,pts:Array.from({length:40},(_,i)=>[i+1,predict(R,{...q,age:i+1},D.off)])},
+    {name:'Actual',col:'--ink',dots:1,pts:clean(actual(S.race,S.driver)).filter(x=>x.c===q.c).map(x=>[x.age,x.t+a.fuel*(x.lap-q.lap)])},
+    {col:'--pred',dots:1,hollow:1,r:6,pts:[[q.age,q.t]]}],xl:'Tyre age (laps)',yl:'Lap time',yf:v=>fl(v,1),tf:v=>fl(v),x0:1,x1:40})}
+
+function planErr(pl,N){for(let i=0;i<pl.stints.length-1;i++){const e=pl.stints[i].end,prev=i?pl.stints[i-1].end:0;if(!(e>prev))return`Stop ${i+1} must come after lap ${prev||0}.`;if(e>=N)return`Stop ${i+1} must be before the final lap (${N}).`}return''}
+function runPlans(){const R=RACES[S.race];return S.plans.map((pl,i)=>{const err=planErr(pl,R.laps);if(err)return{i,err};const laps=simulate(R,pl.stints,S.as);
+  return{i,laps,total:laps.reduce((s,x)=>s+x.t,0),stops:pl.stints.length-1,pit:laps.reduce((s,x)=>s+x.pc,0),wear:laps.reduce((s,x)=>s+x.wear,0),comp:laps.reduce((s,x)=>s+x.comp,0),one:new Set(pl.stints.map(s=>s.c)).size<2}})}
+const PN=i=>'Plan '+'ABC'[i];
+function vStrategy(){const R=RACES[S.race];return`<div class="split"><div class="stack">
+  <section class="card"><div class="chead"><h2>Plans</h2><span class="row" style="gap:6px"><button class="btn sm" data-addplan ${S.plans.length>2?'disabled':''}>Add plan</button></span></div>
+  ${S.plans.map((pl,i)=>{const err=planErr(pl,R.laps);return`<div class="plan"><div class="row" style="justify-content:space-between"><b><span class="sw" style="background:var(${PCOL[i]})"></span> ${PN(i)}</b>
+    <select id="pre_${i}" data-preset="${i}" aria-label="${PN(i)} preset"><option value="-1" ${pl.preset<0?'selected':''}>Custom</option>${PRESETS.map((p,j)=>`<option value="${j}" ${pl.preset==j?'selected':''}>${p[0]}</option>`).join('')}</select></div>
+    ${pl.stints.map((s,j)=>{const last=j==pl.stints.length-1;return`<div class="srow"><span class="muted">Stint ${j+1}</span>
+      <select id="c_${i}_${j}" data-comp="${i},${j}" aria-label="${PN(i)} stint ${j+1} compound">${'SMH'.split('').map(c=>`<option value="${c}" ${s.c==c?'selected':''}>${CNAME[c]}</option>`).join('')}</select>
+      ${last?`<span class="muted mono">to lap ${R.laps}</span><span></span>`:`<label class="row" style="gap:4px"><span class="muted">pit lap</span><input type="number" id="e_${i}_${j}" data-end="${i},${j}" min="1" max="${R.laps-1}" value="${s.end}"></label><button class="btn sm" data-rmstop="${i},${j}" aria-label="Remove stop ${j+1} from ${PN(i)}">×</button>`}</div>`}).join('')}
+    ${err?`<div class="err"><b>${err}</b></div>`:''}
+    <div class="row"><button class="btn sm" data-addstop="${i}" ${pl.stints.length>3?'disabled':''}>Add stop</button>${S.plans.length>2?`<button class="btn sm" data-rmplan="${i}">Remove plan</button>`:''}</div></div>`}).join('')}</section>
+  <section class="card"><div class="chead"><h2>Assumptions</h2><button class="btn sm" id="a_reset">Reset</button></div>
+    <label class="fld"><span class="row" style="justify-content:space-between"><span class="lbl">Pit-lane time loss</span><span class="mono" id="o_pit"></span></span><input type="range" id="a_pit" min="14" max="32" step=".5" value="${S.as.pit}"></label>
+    <label class="fld"><span class="row" style="justify-content:space-between"><span class="lbl">Tyre wear rate</span><span class="mono" id="o_deg"></span></span><input type="range" id="a_deg" min=".5" max="1.6" step=".05" value="${S.as.degK}"></label>
+    <label class="fld"><span class="row" style="justify-content:space-between"><span class="lbl">Fuel effect per lap of fuel</span><span class="mono" id="o_fuel"></span></span><input type="range" id="a_fuel" min="0" max=".06" step=".002" value="${S.as.fuel}"></label>
+    <p class="muted" style="font-size:13px">Not modelled: safety cars, traffic, weather, undercut on rivals, tyre warm-up. Every lap is run in clear air.</p></section></div>
+  <div class="stack" id="sres"></div></div>`}
+function dStrategy(){const R=RACES[S.race],N=R.laps,res=runPlans(),ok=res.filter(r=>!r.err);
+  $('o_pit').textContent=S.as.pit.toFixed(1)+' s';$('o_deg').textContent='× '+S.as.degK.toFixed(2);$('o_fuel').textContent=S.as.fuel.toFixed(3)+' s';
+  const sc=S.as.sc,oOK=S.opt&&S.opt.key===optKey();const _b=ok.length>1?ok.reduce((a,b)=>a.total<b.total?a:b).i:null;setTimeout(()=>S._bp=_b);const tl=`<section class="card"><div class="chead"><h2>Strategy timeline · ${R.name}</h2>${bd('sim')}</div><div class="tl">${S.plans.map((pl,i)=>`<b style="color:var(${PCOL[i]})">${PN(i)}</b>${planErr(pl,N)?'<span class="muted">Fix this plan to draw it.</span>':sbar(pl.stints,N)}`).join('')}${oOK?`<b style="color:var(--sim)">Fastest</b>${sbar(S.opt.stints,N)}`:''}${sc.on?`<span class="lbl">Safety car</span><div class="scband"><i style="left:${(sc.lap-1)/N*100}%;width:${sc.len/N*100}%"></i></div>`:''}<span></span>${lapAxis(N)}</div></section>`;
+  if(ok.length<2){$('sres').innerHTML=tl+`<div class="err"><b>At least two valid plans are needed to compare.</b><br>Correct the pit laps marked on the left.</div>`;return}
+  const best=ok.reduce((a,b)=>a.total<b.total?a:b),ref=ok[0],second=[...ok].sort((a,b)=>a.total-b.total)[1],mg=second.total-best.total;
+  const why=[];const dp=second.pit-best.pit,dw=second.wear-best.wear,dc=second.comp-best.comp;
+  why.push(dp>0?`${PN(second.i)} spends ${dp.toFixed(1)} s more in the pit lane`:dp<0?`${PN(best.i)} spends ${(-dp).toFixed(1)} s more in the pit lane`:'Both plans spend the same time in the pit lane');
+  why.push(dw>0?`${PN(best.i)} loses ${dw.toFixed(1)} s less to tyre wear`:`${PN(best.i)} loses ${(-dw).toFixed(1)} s more to tyre wear`);
+  why.push(dc>0?`and gains ${dc.toFixed(1)} s from faster compounds`:dc<0?`and gives up ${(-dc).toFixed(1)} s on slower compounds`:'with no difference from compound choice');
+  const scSave=sc.on?ok.map(r=>{const k=r.laps.filter(x=>x.pit&&x.sc).length;return k?`${PN(r.i)} makes ${k} stop${k>1?'s':''} under the safety car and saves ${(k*S.as.pit*.55).toFixed(1)} s.`:''}).filter(Boolean):[];
+  const scNote=sc.on?`<div class="note"><b>Safety car, laps ${sc.lap}–${sc.lap+sc.len-1}.</b> ${scSave.join(' ')||'No plan pits in that window, so nobody gets the cheaper stop.'}</div>`:'';
+  let oCard='';if(oOK){const o=S.opt,g=best.total-o.total;oCard=`<section class="card"><div class="chead"><h2>Fastest plan found</h2>${bd('sim')}</div><p><b>${o.stints.map(x=>CNAME[x.c]).join(' → ')}</b>, pitting on lap ${o.stints.slice(0,-1).map(x=>x.end).join(' and ')}. Race time <b class="mono">${fr(o.total)}</b>. ${g>.05?`That is ${g.toFixed(1)} s faster than ${PN(best.i)}.`:`Your ${PN(best.i)} already matches it.`}</p>${sbar(o.stints,N)}${lapAxis(N)}<p class="muted" style="font-size:13px">Searched ${o.n.toLocaleString()} one-stop and two-stop plans that use at least two compounds, with stints of 4 laps or more, under the current assumptions.</p><div><button class="btn" id="useopt">Add to comparison</button></div></section>`}
+  else if(S.opt)oCard=`<div class="note">The race or assumptions changed since the last search. Select Find fastest plan to search again.</div>`;
+  S._last={race:S.race,best:PN(best.i)+' · '+S.plans[best.i].stints.map(s=>s.c).join('-'),margin:mg,plans:JSON.parse(JSON.stringify(S.plans)),as:JSON.parse(JSON.stringify(S.as))};
+  $('sres').innerHTML=tl+`<section class="card"><div class="chead"><h2>Projected result</h2>${bd('sim')}</div>
+   <p><b class="${S._bp!=null&&S._bp!==best.i?'flash':''}">${PN(best.i)} is ${mg.toFixed(1)} s faster</b> than ${PN(second.i)} under these assumptions.${mg<2?' That margin is small enough that either plan is defensible.':''}</p>
+   <p class="muted">${why.join('; ')}.</p>
+   <div class="tw"><table><tr><th>Plan</th><th>Tyres</th><th class="n">Stops</th><th class="n">Pit lane</th><th class="n">Tyre wear loss</th><th class="n">Compound offset</th><th class="n">Race time</th><th class="n">Gap</th></tr>
+   ${ok.map(r=>`<tr><td><b style="color:var(${PCOL[r.i]})">${PN(r.i)}</b></td><td>${S.plans[r.i].stints.map(s=>ty(s.c)).join(' ')}</td><td class="n">${r.stops}</td><td class="n">${r.pit.toFixed(1)} s</td><td class="n">${r.wear.toFixed(1)} s</td><td class="n">${sg(r.comp)} s</td><td class="n"><b>${fr(r.total)}</b></td><td class="n">${r===best?'fastest':'+'+(r.total-best.total).toFixed(1)+' s'}</td></tr>`).join('')}</table></div>
+   ${scNote}${ok.filter(r=>r.one).map(r=>`<div class="note">${PN(r.i)} uses one compound only. A dry race requires at least two different compounds.</div>`).join('')}
+   <div class="row"><button class="btn pri" id="savecmp">Save comparison</button><span class="muted" id="savemsg" role="status"></span></div></section>
+  ${oCard}<section class="card"><div class="chead"><h2>Gap to ${PN(ref.i)} through the race</h2>${bd('sim')}</div><div class="leg">${ok.map(r=>legLine(PCOL[r.i],0,PN(r.i))).join('')}<span class="muted">Below zero means ahead of ${PN(ref.i)}</span></div><div class="chart" id="ch4"></div></section>
+  <section class="card"><div class="chead"><h2>Stint pace</h2>${bd('sim')}</div><div class="leg">${ok.map(r=>legLine(PCOL[r.i],0,PN(r.i))).join('')}<span class="muted">Pit laps hidden</span></div><div class="chart" id="ch5"></div></section>`;
+  const cum=l=>{let s=0;return l.map(x=>s+=x.t)},rc=cum(ref.laps);
+  chart('ch4',{h:220,series:ok.map(r=>{const c=cum(r.laps);return{name:PN(r.i),col:PCOL[r.i],pts:c.map((v,k)=>[k+1,v-rc[k]])}}),vlines:sc.on?[{x:sc.lap,col:'--sim'},{x:sc.lap+sc.len-1,col:'--sim'}]:[],xl:'Lap',yl:'Gap (s)',yf:v=>sg(v,0),tf:v=>sg(v,1)+' s',x0:1,x1:N});
+  chart('ch5',{h:220,series:ok.map(r=>({name:PN(r.i),col:PCOL[r.i],gap:1,pts:clean(r.laps).filter(x=>!x.sc).map(x=>[x.lap,x.t])})),xl:'Lap',yl:'Lap time',yf:v=>fl(v,1),tf:v=>fl(v),x0:1,x1:N})}
+
+function vModel(){const rows=evalRows(S.race),m1=mae(rows,'pred'),m2=mae(rows,'base'),r1=rmse(rows,'pred'),r2=rmse(rows,'base');
+  return`<div class="stack"><div class="note"><b>No trained model is connected.</b> The figures on this screen are computed from synthetic stand-in predictions so the layout can be reviewed. Replace them with the real test-set results once the LSTM or GRU has been trained.</div>
+  <div class="stats"><div><span class="lbl">Sequence model · MAE</span><b style="color:var(--pred)">${m1.toFixed(3)} s</b></div><div><span class="lbl">Sequence model · RMSE</span><b style="color:var(--pred)">${r1.toFixed(3)} s</b></div>
+   <div><span class="lbl">Baseline · MAE</span><b>${m2.toFixed(3)} s</b></div><div><span class="lbl">Baseline · RMSE</span><b>${r2.toFixed(3)} s</b></div><div><span class="lbl">MAE vs baseline</span><b class="${m1<m2?'neg':'pos'}">${sg((m1-m2)/m2*100,0)}%</b></div><div><span class="lbl">Evaluation laps</span><b>${rows.length}</b></div></div>
+  <p class="muted">Baseline: mean of the previous three clean laps in the same stint. Pit laps and lap 1 are excluded from both. ${RACES[S.race].name}, all four drivers.</p>
+  <div class="g2"><section class="card"><div class="chead"><h2>Predicted vs actual</h2>${bd('prd')}</div><div class="leg">${legDot('--pred','One lap',1)}${legLine('--ink2',0,'Perfect prediction')}</div><div class="chart" id="ch6"></div></section>
+  <section class="card"><div class="chead"><h2>Error by lap · ${DRIVERS[S.driver].name}</h2>${bd('prd')}</div><div class="leg">${legDot('--pred','Predicted minus actual',1)}<span class="muted">Above zero means the estimate was too slow</span></div><div class="chart" id="ch7"></div></section></div>
+  <section class="card"><div class="chead"><h2>${DRIVERS[S.driver].name} · actual and predicted lap times</h2><span class="row">${bd('act')}${bd('prd')}</span></div><div class="leg">${legLine('--ink',0,'Actual')}${legLine('--pred',1,'Predicted')}</div><div class="chart" id="ch8"></div></section>
+  <div class="g2"><section class="card"><div class="chead"><h2>Error by compound</h2></div><div class="tw"><table><tr><th>Tyre</th><th class="n">Laps</th><th class="n">Model MAE</th><th class="n">Baseline MAE</th></tr>
+   ${'SMH'.split('').map(c=>{const r=rows.filter(x=>x.c===c);return r.length?`<tr><td>${ty(c)} ${CNAME[c]}</td><td class="n">${r.length}</td><td class="n">${mae(r,'pred').toFixed(3)} s</td><td class="n">${mae(r,'base').toFixed(3)} s</td></tr>`:''}).join('')}</table></div></section>
+  <section class="card"><div class="chead"><h2>Limitations to state in the viva</h2></div><ul class="prose" style="margin:0;padding-left:18px"><li>Estimates describe typical clear-air pace. They do not forecast race results.</li><li>Laps under safety car, in traffic, or in the wet are outside the training data and should be filtered or flagged.</li><li>Accuracy on circuits or seasons not in the training set is unknown until tested.</li><li>The test split must be by race, not by lap, or the score will be inflated by leakage.</li></ul></section></div></div>`}
+function dModel(){const rows=evalRows(S.race),lo=Math.min(...rows.map(x=>x.t))-.3,hi=Math.max(...rows.map(x=>x.t))+.3,L=clean(actual(S.race,S.driver));
+  chart('ch6',{h:270,notip:1,series:[{col:'--ink2',pts:[[lo,lo],[hi,hi]],w:1.5},{col:'--pred',dots:1,hollow:1,r:2.4,pts:rows.map(x=>[x.t,x.pred])}],xl:'Actual lap time (s)',yl:'Predicted (s)',x0:lo,x1:hi,y0:lo,y1:hi,xf:v=>v.toFixed(0),yf:v=>v.toFixed(0)});
+  chart('ch7',{h:270,series:[{col:'--ink2',pts:[[1,0],[RACES[S.race].laps,0]],w:1.5},{name:'Error',col:'--pred',dots:1,hollow:1,pts:L.map(x=>[x.lap,x.pred-x.t])}],xl:'Lap',yl:'Error (s)',yf:v=>sg(v,1),tf:v=>sg(v,3)+' s',x0:1,x1:RACES[S.race].laps});
+  chart('ch8',{h:250,series:[{name:'Actual',col:'--ink',gap:1,pts:L.map(x=>[x.lap,x.t])},{name:'Predicted',col:'--pred',dash:1,gap:1,pts:L.map(x=>[x.lap,x.pred])}],xl:'Lap',yl:'Lap time',yf:v=>fl(v,1),tf:v=>fl(v),x0:1,x1:RACES[S.race].laps})}
+
+/* ---------- design notes ---------- */
+const th=(bg,html,cols,rows)=>`<div class="thumb" style="background:${bg};grid-template-columns:${cols};grid-template-rows:${rows}">${html}</div>`;
+const bx=(c,span='')=>`<i style="background:${c};${span}"></i>`;
+function vNotes(){const sc=[['Visual impact in a demo',5,3,4],['Ease of use',2,5,4],['Clarity of analytical information',3,4,5],['Fit to race strategy workflows',5,2,5],['Visibility of the deep learning work',3,4,5],['Feasible in 4–6 weeks',2,5,4],['Ease of wiring to FastAPI',3,5,4],['Originality',3,2,4]];const tot=k=>sc.reduce((s,r)=>s+r[k],0);
+return`<div class="stack">
+<section class="card"><h2>1 · The project and its users</h2><div class="prose"><p>ApexStrategy AI answers one question for a chosen race: given how lap times behave on each tyre, which pit-stop plan gets to the flag first, and why. Historical data supplies the evidence, the sequence model supplies lap-time estimates, and the simulator turns those into a comparison.</p>
+<p><b>Three audiences, in order of importance.</b> Course examiners, who need to find the trained model, its metrics, and the architecture quickly. The team presenting, who need a demo path that cannot dead-end. A motorsport-literate student or fan, who wants to try a plan and understand the outcome.</p>
+<p><b>What deserves the most attention:</b> the strategy comparison result and its explanation, then the model's error figures. Everything else is supporting evidence. The biggest risk to credibility is a viewer mistaking a simulated number for a measured one, so provenance is marked on every panel.</p></div></section>
+<section class="card"><h2>2 · Design concepts</h2><p class="note">Final choice: <b>Podium</b> (navy and gold, rounded panels, centred tabs) with the Circuit A logo. The three concepts below are the earlier exploration.</p><div class="g2">
+<div class="stack">${th('#0B0F14',bx('#1B2530','grid-column:1/-1')+bx('#1B2530','grid-row:span 2')+bx('#243445')+bx('#243445')+bx('#2E4257')+bx('#2E4257')+bx('#1B2530','grid-column:1/-1'),'1fr 1.4fr 1.4fr','10px 1fr 1fr 16px')}
+<h3>A · Pit wall</h3><p class="muted">Dark, dense, every panel visible at once: timing tower left, telemetry-style traces centre, strategy strip along the bottom. Condensed type, monospace numerals, no page navigation.</p>
+<p><b>For:</b> strongest first impression, feels most like the real thing. <b>Against:</b> a fixed multi-panel grid is hard to make responsive, panels compete for attention, and the model evaluation ends up in a small corner. Highest build cost. Risky for a four-week team.</p></div>
+<div class="stack">${th('#F6F7F9',bx('#DDE2E8','grid-row:1/-1')+bx('#C9D1DA')+bx('#C9D1DA')+bx('#C9D1DA')+bx('#E4E8ED','grid-column:2/-1')+bx('#E4E8ED','grid-column:2/-1'),'.7fr 1fr 1fr 1fr','14px 1fr 1fr')}
+<h3>B · Analytics product</h3><p class="muted">Light theme, left sidebar, one page per feature, KPI cards on top and a chart-plus-table beneath. Familiar business dashboard conventions and an off-the-shelf component kit.</p>
+<p><b>For:</b> fastest to build, easy to use, maps one page to one endpoint. <b>Against:</b> looks like any admin panel, nothing in it is specific to racing, and features feel like separate tools instead of one workflow.</p></div>
+<div class="stack">${th('#EDF0F3',bx('#121C28','grid-column:1/-1')+bx('#FFFFFF','grid-row:span 3')+`<i style="display:flex;gap:2px;background:none">${bx('#E3AE00','flex:2')}${bx('#B9C3CE','flex:3')}</i>`+`<i style="display:flex;gap:2px;background:none">${bx('#D5362E','flex:1.2')}${bx('#E3AE00','flex:2')}${bx('#E3AE00','flex:1.8')}</i>`+bx('#FFFFFF'),'.8fr 2fr','8px 10px 10px 1fr')}
+<h3>C · Strategy workbench <span class="muted">(recommended)</span></h3><p class="muted">One race context bar across the top. Every screen is laid out along the same lap axis, so stint bars, lap charts and gap charts line up. Each panel carries a provenance mark: actual, predicted or simulated.</p>
+<p><b>For:</b> reads as one product, the lap axis is native to the subject, and the model screen gets equal standing. <b>Against:</b> needs a small custom stint-bar component and discipline about provenance labels. Moderate build cost.</p></div></div></section>
+<section class="card"><h2>3 · Comparison</h2><div class="tw"><table><tr><th>Criterion (1–5)</th><th class="n">A · Pit wall</th><th class="n">B · Analytics</th><th class="n">C · Workbench</th></tr>${sc.map(r=>`<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="n"><b>${tot(1)}</b></td><td class="n"><b>${tot(2)}</b></td><td class="n"><b>${tot(3)}</b></td></tr></table></div><p class="muted" style="font-size:13px">Scores are my judgement, not measurements.</p></section>
+<section class="card"><h2>4 · Recommendation</h2><div class="prose"><p><b>Build C, borrowing two things.</b> From A: tyre-compound colour coding and monospace timing numerals, which carry the motorsport feel at almost no cost. From B: ordinary page routing and a standard form and table kit, which keeps each screen tied to one or two endpoints.</p>
+<p>The theme is light by default with a full dark theme. A light surface projects better in a lit classroom and prints cleanly into the SAD report. Dark is a toggle, not the identity.</p>
+<p><b>Provenance rule used throughout:</b> actual data is solid ink, predictions are dashed magenta with hollow markers, simulated results carry a hatched amber mark. The distinction never relies on colour alone.</p>
+<p><b>Screen decisions:</b> the dashboard became a race briefing for the selected race instead of a generic home page. Prediction and model evaluation stay separate, because one is for trying the model and the other is for defending it. Postponed past the MVP: user accounts, multi-race comparison, weather, safety-car scenarios, live data.</p></div></section>
+<section class="card"><h2>5–6 · Screens and flows</h2><div class="tw"><table class="notes"><tr><th>Screen</th><th>Job</th><th>Key interaction</th></tr>
+<tr><td><a href="#overview">Overview</a></td><td>Brief the selected race and driver; entry point to the simulator</td><td>Change race or driver in the top bar; open a saved comparison</td></tr>
+<tr><td><a href="#explorer">Race explorer</a></td><td>Compare drivers lap by lap and by stint</td><td>Toggle drivers, hide pit laps, hover the chart</td></tr>
+<tr><td><a href="#predict">Lap-time prediction</a></td><td>Get one estimate with its typical error</td><td>Submit the form; try tyre age above lap number to see validation; preview loading and error states</td></tr>
+<tr><td><a href="#strategy">Strategy simulator</a></td><td>Compare two or three pit plans and see why one wins</td><td>Edit compounds and pit laps, move the assumption sliders, save the comparison</td></tr>
+<tr><td><a href="#model">Model evaluation</a></td><td>Show MAE, RMSE, baseline and limitations</td><td>Change race or driver to re-slice</td></tr></table></div>
+<p class="prose"><b>Demo path:</b> Overview → Explorer (show the tyre wear in real stints) → Prediction (one estimate, with error) → Model evaluation (prove the error figure) → Strategy (compare, then raise the pit-loss slider until the winner flips) → save → back to Overview.</p></section>
+<div class="g2"><section class="card"><h2>7 · Component hierarchy</h2><pre>App
+├─ RaceContextProvider      season, race, driver
+├─ AppShell
+│  ├─ TopBar ─ ContextSelectors, DemoBadge
+│  └─ NavTabs
+└─ Routes
+   ├─ OverviewPage
+   │  ├─ StatStrip
+   │  ├─ LapTimeChart
+   │  ├─ StintBar + LapAxis
+   │  └─ SavedComparisonsTable | EmptyState
+   ├─ ExplorerPage
+   │  ├─ DriverToggleGroup
+   │  ├─ LapTimeChart (multi-series)
+   │  ├─ StintSummaryTable
+   │  └─ LapTable
+   ├─ PredictionPage
+   │  ├─ PredictionForm
+   │  └─ PredictionResult
+   │     ├─ EstimateReadout
+   │     ├─ TyreAgeCurveChart
+   │     └─ Skeleton | ErrorPanel | EmptyState
+   ├─ StrategyPage
+   │  ├─ PlanEditor ─ StintRow[]
+   │  ├─ AssumptionsPanel
+   │  ├─ StrategyTimeline ─ StintBar[]
+   │  ├─ ResultSummary ─ BreakdownTable
+   │  ├─ GapChart
+   │  └─ StintPaceChart
+   └─ ModelPage
+      ├─ MetricStrip
+      ├─ PredVsActualScatter
+      ├─ ResidualChart
+      └─ CompoundErrorTable
+Shared: Card, ProvenanceBadge, TyreChip,
+        ChartFrame, DataTable, Field</pre></section>
+<section class="card"><h2>8 · Folder structure</h2><pre>src/
+├─ app/           App.tsx, routes.tsx, providers.tsx
+├─ api/           client.ts, races.ts, predictions.ts,
+│                 strategy.ts, model.ts, types.ts
+├─ features/
+│  ├─ overview/   OverviewPage.tsx, components/
+│  ├─ explorer/
+│  ├─ prediction/
+│  ├─ strategy/   StrategyPage.tsx, components/,
+│  │              planValidation.ts
+│  └─ model/
+├─ components/
+│  ├─ ui/         Card, Field, DataTable, Skeleton,
+│  │              ErrorPanel, EmptyState
+│  ├─ charts/     ChartFrame, LapTimeChart, GapChart
+│  └─ racing/     StintBar, LapAxis, TyreChip,
+│                 ProvenanceBadge
+├─ context/       RaceContext.tsx
+├─ hooks/         useRaceLaps.ts, usePrediction.ts,
+│                 useSimulation.ts
+├─ lib/           formatLapTime.ts, formatRaceTime.ts
+├─ mocks/         handlers.ts, fixtures/   (MSW)
+└─ styles/        tokens.css, global.css</pre>
+<p class="muted" style="font-size:13px">Suggested libraries: React Router, TanStack Query for server state, Recharts for charts, CSS Modules or Tailwind with the tokens above, MSW so the frontend can be built before the API exists.</p></section></div>
+<section class="card"><h2>9 · FastAPI endpoints the frontend needs</h2><div class="tw"><table class="notes"><tr><th>Method and path</th><th>Used by</th><th>Returns</th></tr>
+${[['GET /api/seasons','Top bar','Seasons with data loaded'],['GET /api/seasons/{year}/races','Top bar','Race id, name, circuit, lap count'],['GET /api/races/{id}','Overview','Race metadata, default pit loss, track temperature'],['GET /api/races/{id}/drivers','Top bar, Explorer','Drivers classified in that race'],['GET /api/races/{id}/laps?driver=','Overview, Explorer','Lap, time, compound, tyre age, pit flag'],['GET /api/races/{id}/stints?driver=','Overview, Explorer','Stint number, compound, start and end lap'],['POST /api/predictions/lap-time','Prediction','Estimated lap time, model version, typical error'],['GET /api/races/{id}/predictions?driver=','Model evaluation','Actual and predicted time per lap'],['POST /api/strategy/simulate','Strategy','Per-plan lap series, total time, breakdown'],['GET · POST · DELETE /api/scenarios','Overview, Strategy','Saved comparisons'],['GET /api/model/info','Model evaluation','Architecture, features, training date, data split'],['GET /api/model/evaluation','Model evaluation, Prediction','MAE and RMSE for model and baseline, by compound'],['GET /api/health','App shell','Service and model-loaded status']].map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</table></div></section>
+<section class="card"><h2>10 · Decisions to confirm before building</h2><ol class="prose" style="margin:0;padding-left:20px">
+<li><b>Does the simulator call the trained model or a fitted formula?</b> This prototype uses a linear wear formula. Using the LSTM for stint pace ties the two courses together but makes the simulator depend on model quality. A sensible fallback is a per-compound regression fitted from the same data.</li>
+<li><b>Data scope.</b> Which seasons and how many races. I assumed one season and a short list of dry races. FastF1 downloads are slow, so cache to SQLite early.</li>
+<li><b>Train and test split.</b> Split by race, not by lap, and decide which races are held out.</li>
+<li><b>Model inputs.</b> The form assumes compound, tyre age, lap number and track temperature, plus the preceding laps as the sequence. Confirm the sequence length and whether driver and circuit are encoded.</li>
+<li><b>Lap filtering.</b> I excluded lap 1 and pit laps. Safety-car, virtual safety-car and wet laps also need a rule.</li>
+<li><b>Baseline.</b> I used the mean of the previous three clean laps. Agree this with the DL instructor, or add a linear regression as a second baseline.</li>
+<li><b>Simulator scope.</b> Single car in clear air, at most three stops, dry compounds only, two-compound rule shown as a warning instead of blocking.</li>
+<li><b>Saved comparisons.</b> Stored in SQLite without user accounts. Confirm that no login is required for the SAD rubric.</li>
+<li><b>Names and branding.</b> Real driver and circuit names will come from FastF1 as factual data. Keep team colours, logos and the official wordmark out.</li>
+<li><b>Chart library.</b> Recharts is assumed. The stint bar is plain CSS and needs no library.</li></ol></section></div>`}
+
+/* ---------- landing ---------- */
+const TRACK={gbr:'M60 190C40 120 60 60 130 50S230 80 260 50S350 40 350 100S300 150 320 190S250 230 190 200S90 240 60 190Z',
+ ita:'M50 200C40 150 60 70 110 50S300 30 350 60S370 150 330 190S220 170 180 200S70 240 50 200Z',
+ bhr:'M70 60C120 30 200 40 240 70S340 60 350 110S280 140 300 190S200 230 160 190S120 130 80 150S30 90 70 60Z'};
+const mapSvg=(rid,inner)=>`<svg class="map" viewBox="20 20 360 230" role="img" aria-label="Schematic circuit"><path class="trk" d="${TRACK[rid]}"/><path class="mid" id="rp_path" d="${TRACK[rid]}"/>${inner}</svg>`;
+function vHome(){const mo=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const dots=mo?[['--c1',7],['--c2',7.4],['--c3',7.9]].map(([c,d],i)=>`<circle r="6" style="fill:var(${c})"><animateMotion dur="${d}s" begin="-${i*.5}s" repeatCount="indefinite" path="${TRACK.gbr}"/></circle>`).join(''):'';
+ return`<div class="stack" style="gap:34px"><section class="hero"><div class="stack"><div class="lock">${logoAnim(56)}Apex<span>Strategy</span> AI</div><span class="lbl">F1 race strategy simulator · university project</span>
+  <h1>Find the fastest way <em>to the flag.</em></h1>
+  <p class="lead">ApexStrategy AI brings together historical race data, a sequence model that estimates lap times, and a pit-stop simulator. Compare strategies and see why one comes out ahead.</p>
+  <div class="row"><a class="btn pri lg" href="#strategy">Open the simulator</a><a class="btn lg" href="#replay">Watch a race replay</a></div></div>
+  <div class="card">${mapSvg('gbr',dots)}<div><span class="lbl">One-stop against two-stop</span>${sbar(mk(PRESETS[0][1],52),52)}<div style="height:4px"></div>${sbar(mk(PRESETS[1][1],52),52)}${lapAxis(52)}</div></div></section>
+ <section class="feat">
+  <a class="card" href="#explorer"><span class="lbl">Historical analytics</span><h2>Explore a race</h2><p class="muted">Lap times, stints and tyre wear for each driver, lap by lap.</p><span class="go">Open race explorer →</span></a>
+  <a class="card" href="#predict"><span class="lbl">Deep learning</span><h2>Estimate a lap time</h2><p class="muted">An LSTM or GRU regression model, shown with its error against a baseline.</p><span class="go">Try a prediction →</span></a>
+  <a class="card" href="#strategy"><span class="lbl">Simulation</span><h2>Compare pit strategies</h2><p class="muted">Set tyres and pit laps, change the assumptions, and read the reason for the result.</p><span class="go">Open the simulator →</span></a></section>
+ <section class="stack"><h2>How it works</h2><ol class="pipe"><li><b>Collect</b>Historical laps loaded through FastF1 and cached in SQLite.</li><li><b>Prepare</b>Filter pit and unusual laps, build lap sequences per stint.</li><li><b>Learn</b>Train the sequence model and score it with MAE and RMSE.</li><li><b>Simulate</b>Add stint pace and pit-lane loss for each plan.</li><li><b>Explain</b>Show the gap, where it comes from, and the assumptions.</li></ol>
+  <div class="chips">${['React','TypeScript','Vite','FastAPI','Pydantic','SQLAlchemy','SQLite','TensorFlow / Keras','FastF1'].map(x=>`<span>${x}</span>`).join('')}</div></section>
+ <p class="note">Built by BS Computer Science students at Air University Islamabad for Deep Learning and Software Architecture &amp; Design. This is a frontend prototype on synthetic demo data with fictional drivers. The model has not been trained yet and no backend is connected. <a href="#notes">Read the design notes</a>.</p></div>`}
+
+/* ---------- replay ---------- */
+let RP=null;
+function prog(c,T){const N=c.cum.length;if(T>=c.cum[N-1])return N;let i=0;while(c.cum[i]<=T)i++;const st=i?c.cum[i-1]:0;return i+(T-st)/(c.cum[i]-st)}
+function vReplay(){const R=RACES[S.race];return`<div class="stack"><div class="rpc">
+ <section class="card"><div class="chead"><h2>${R.name}</h2>${bd('act')}</div>${mapSvg(S.race,Object.keys(DRIVERS).map(d=>`<g id="car_${d}"><circle r="8" style="fill:var(${DCOL[d]});stroke:var(--surface)" stroke-width="2"/><text y="-11" text-anchor="middle">${d}</text></g>`).join(''))}
+  <p class="muted" style="font-size:13px">Schematic circuit, not to scale. Positions come from cumulative demo lap times. Cars do not interact.</p></section>
+ <section class="card"><div class="chead"><h2>Running order</h2><span class="clock" id="rp_clock"></span></div><div class="tw"><table><thead><tr><th class="n">Pos</th><th>Driver</th><th class="n">Gap</th><th>Tyre</th><th class="n">Age</th></tr></thead><tbody id="rp_tower"></tbody></table></div>
+  <div class="row"><button class="btn pri" id="rp_play">Play</button><label class="row" style="gap:6px"><span class="lbl">Speed</span><select id="rp_speed">${[30,60,120,240].map(v=>`<option value="${v}" ${S.rp.speed==v?'selected':''}>${v}×</option>`).join('')}</select></label><b class="mono" id="rp_lap"></b></div></section></div>
+ <section class="card"><div class="chead"><h2>Lap axis</h2><span class="muted">Drag to move through the race</span></div><div class="tl"><span class="lbl">Lap</span><input type="range" id="rp_scrub" min="0" max="${R.laps}" step=".01" value="0" aria-label="Race position in laps">
+  ${Object.keys(DRIVERS).map(d=>`<b class="mono" style="color:var(${DCOL[d]})">${d}</b>${sbar(mk(DRIVERS[d].strat,R.laps),R.laps)}`).join('')}<span></span>${lapAxis(R.laps)}</div></section></div>`}
+function dReplay(){const cars=Object.keys(DRIVERS).map(d=>{const L=actual(S.race,d);let s=0;return{d,L,cum:L.map(x=>s+=x.t)}});const w=cars.reduce((a,b)=>a.cum.at(-1)<b.cum.at(-1)?a:b),path=$('rp_path');
+ RP={cars,w,path,len:path.getTotalLength(),end:Math.max(...cars.map(c=>c.cum.at(-1)))};rpUpdate()}
+function rpUpdate(){if(!RP||!$('rp_tower'))return;const R=RACES[S.race],N=R.laps,T=S.rp.T;
+ const st=RP.cars.map(c=>{const p=prog(c,T),i=Math.min(N-1,Math.floor(p)),pt=RP.path.getPointAtLength((p%1)*RP.len);$('car_'+c.d).setAttribute('transform',`translate(${pt.x.toFixed(1)} ${pt.y.toFixed(1)})`);return{c,p,l:c.L[i],pit:c.L[i].pit&&p%1>.8&&p<N}}).sort((a,b)=>b.p-a.p);
+ $('rp_tower').innerHTML=st.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b style="color:var(${DCOL[x.c.d]})">${x.c.d}</b> ${DRIVERS[x.c.d].name}</td><td class="n">${i?'+'+((st[0].p-x.p)*R.base).toFixed(1)+' s':'Leader'}</td><td>${ty(x.l.c)}${x.pit?' <span class="bd sim">Pit</span>':''}</td><td class="n">${x.l.age}</td></tr>`).join('');
+ const wp=prog(RP.w,T);$('rp_clock').textContent=fr(T);$('rp_lap').textContent=wp>=N?'Finished':`Lap ${Math.floor(wp)+1} / ${N}`;if(document.activeElement!==$('rp_scrub'))$('rp_scrub').value=wp;
+ $('rp_play').textContent=S.rp.play?'Pause':T>=RP.end?'Restart':'Play'}
+let lastT=0;(function loop(n){const dt=Math.min(.1,(n-lastT)/1000||0);lastT=n;if(S.view==='replay'&&RP&&S.rp.play){S.rp.T+=dt*S.rp.speed;if(S.rp.T>=RP.end){S.rp.T=RP.end;S.rp.play=false}rpUpdate()}requestAnimationFrame(loop)})(0);
+
+/* ---------- architecture ---------- */
+S.health={mode:'ok',busy:false,at:null,ms:[12,3,41,7]};
+const chips=a=>`<div class="chips">${a.map(x=>`<span>${x}</span>`).join('')}</div>`;
+function ubox(x,y,w,title,lines,stereo){const h=(stereo?14:0)+24+lines.length*15+8;let t=`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`,yy=y+(stereo?14:0);
+ if(stereo)t+=`<text class="st" x="${x+w/2}" y="${y+13}" text-anchor="middle">«${stereo}»</text>`;
+ t+=`<text class="hd" x="${x+w/2}" y="${yy+16}" text-anchor="middle">${title}</text><line x1="${x}" x2="${x+w}" y1="${yy+23}" y2="${yy+23}"/>`;
+ lines.forEach((l,i)=>t+=`<text x="${x+8}" y="${yy+38+i*15}">${l}</text>`);return t}
+const arr=(x1,y1,x2,y2,d)=>{const a=Math.atan2(y2-y1,x2-x1),c=Math.cos(a),n=Math.sin(a);return`<line class="${d?'dsh':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/><path class="ah" d="M${x2} ${y2}L${x2-8*c+4*n} ${y2-8*n-4*c}L${x2-8*c-4*n} ${y2-8*n+4*c}Z"/>`};
+function classDia(){return`<svg viewBox="0 0 790 345" role="img" aria-label="Class diagram of the prediction and strategy services">
+ ${ubox(10,10,225,'PredictionService',['- model: LapTimeModel','- laps: LapRepository','+ predict_lap(req): Prediction','+ evaluate(race_id): Metrics'])}
+ ${ubox(295,10,200,'LapTimeModel',['+ predict(seq): float','+ info(): ModelInfo'],'interface')}
+ ${ubox(555,10,225,'StrategyService',['- model: LapTimeModel','+ simulate(plans, a): Result','+ optimise(race, a): Plan'])}
+ ${['LSTMModel','GRUModel','BaselineModel'].map((n,i)=>ubox(140+i*180,160,150,n,['- weights / params','+ predict(seq): float'])+`<path class="dsh" d="M${215+i*180} 160V125H395V98"/>`).join('')}
+ <path class="tri" d="M395 86L388 98H402Z"/>
+ ${arr(235,45,295,45)}${arr(555,45,495,45)}
+ ${ubox(10,265,225,'LapRepository',['+ laps(race, driver): Lap[]','+ stints(race, driver): Stint[]'])}${arr(60,102,60,265)}
+ ${ubox(555,265,225,'StrategyPlan',['stints: Stint[1..4]','+ validate(n_laps): Error[]'])}${arr(730,87,730,265)}
+ <text class="st" x="242" y="38">uses</text><text class="st" x="512" y="38">uses</text><text class="st" x="402" y="120">implements</text></svg>`}
+function seqDia(){const X=[65,210,365,520,660,775],N=['User','StrategyPage','strategy router','StrategyService','LapTimeModel','SQLite'],M=[[0,1,'edit plans, compare'],[1,2,'POST /strategy/simulate'],[2,3,'simulate(plans, a)'],[3,5,'race and tyre parameters'],[3,4,'predict stint pace'],[4,3,'lap times',1],[3,2,'totals + breakdown',1],[2,1,'200 SimulationResult',1],[1,0,'timeline + charts',1]];
+ return`<svg viewBox="0 0 840 350" role="img" aria-label="Sequence diagram for a strategy comparison">${X.map((x,i)=>`<rect x="${x-52}" y="8" width="104" height="26"/><text class="hd" x="${x}" y="25" text-anchor="middle">${N[i]}</text><line class="dsh" x1="${x}" x2="${x}" y1="34" y2="340"/>`).join('')}
+ ${M.map((m,i)=>{const y=66+i*31;return arr(X[m[0]],y,X[m[1]],y,m[3])+`<text x="${(X[m[0]]+X[m[1]])/2}" y="${y-5}" text-anchor="middle">${m[2]}</text>`}).join('')}</svg>`}
+function vArch(){return`<div class="stack">
+ <div class="row" style="justify-content:space-between"><div><h1>Architecture</h1><p class="muted">Modular monolith: one FastAPI service, four layers, one React client.</p></div></div>
+ <div class="g2"><section class="card"><div class="chead"><h2>Service health</h2><button class="btn sm pri" id="hcheck">Check now</button></div><div id="hbox" class="stack" style="gap:10px"></div>
+  <label class="fld" style="border-top:1px solid var(--line);padding-top:10px"><span class="lbl">Prototype only · simulate a response</span><select id="hmode">${[['ok','All services healthy'],['model','Model not loaded'],['down','API unreachable']].map(([v,t])=>`<option value="${v}" ${S.health.mode==v?'selected':''}>${t}</option>`).join('')}</select></label></section>
+ <section class="card"><div class="chead"><h2>Health endpoint contract</h2></div><p class="muted">The app shell polls this every 30 seconds and shows a banner if any check fails.</p>
+<pre>GET /api/health   →  200 OK
+{
+  "status": "ok",            // ok | degraded
+  "checks": {
+    "database":     { "ok": true, "latency_ms": 3 },
+    "model":        { "ok": true, "name": "lstm-v1",
+                      "trained_at": "…" },
+    "fastf1_cache": { "ok": true, "races_cached": 3 }
+  },
+  "version": "0.1.0"
+}</pre></section></div>
+ <section class="card"><div class="chead"><h2>Layered view</h2><span class="muted">Each layer calls only the one below it</span></div>
+  <div class="layer"><b>Client</b>${chips(['React pages','RaceContext','TanStack Query hooks','api/ client'])}</div><div class="calls">HTTP + JSON ↓</div>
+  <div class="layer"><b>API layer</b>${chips(['races router','predictions router','strategy router','scenarios router','model router','health router','Pydantic schemas'])}</div><div class="calls">calls ↓</div>
+  <div class="layer"><b>Service layer</b>${chips(['RaceService','PredictionService','StrategyService','ScenarioService'])}</div><div class="calls">calls ↓</div>
+  <div class="layer"><b>Data access and ML</b>${chips(['RaceRepository','LapRepository','ScenarioRepository','ModelRegistry','LapTimeModel'])}</div><div class="calls">reads and writes ↓</div>
+  <div class="layer"><b>Infrastructure</b>${chips(['SQLite via SQLAlchemy','Saved Keras model files','FastF1 cache'])}</div></section>
+ <section class="card"><div class="chead"><h2>Class diagram · model and services</h2></div><div class="tw dia">${classDia()}</div>
+  <p class="muted">Both services depend on the <b>LapTimeModel</b> interface, not on a concrete network. Swapping LSTM for GRU, or falling back to the baseline when no model is loaded, is a configuration change. This is the Strategy pattern.</p></section>
+ <section class="card"><div class="chead"><h2>Sequence diagram · comparing strategies</h2></div><div class="tw dia">${seqDia()}</div></section>
+ <section class="card"><div class="chead"><h2>Key decisions</h2></div><div class="tw"><table class="notes"><tr><th>Decision</th><th>Why</th><th>Trade-off</th></tr>
+  <tr><td>Modular monolith</td><td>One deployable unit suits a team of four and a six-week schedule</td><td>Model inference shares a process with the API</td></tr>
+  <tr><td>Model behind an interface</td><td>LSTM, GRU and baseline are interchangeable and testable with a fake</td><td>One extra abstraction to maintain</td></tr>
+  <tr><td>Repository per aggregate</td><td>Services never write SQL, so tests can use in-memory repositories</td><td>More small classes</td></tr>
+  <tr><td>FastF1 data ingested offline</td><td>Requests stay fast and do not depend on an external service</td><td>New races need a manual ingest step</td></tr>
+  <tr><td>SQLite</td><td>No server to install for the demo</td><td>Single writer, which is fine for one user</td></tr></table></div>
+  <p class="note">These diagrams describe the proposed design. Nothing on this page is connected to a running backend, and the health results are simulated.</p></section></div>`}
+function dArch(){const h=S.health,el=$('hbox');if(!el)return;if(!h.at&&!h.busy)return runHealth();
+ if(h.busy){el.innerHTML=loader(56,'Checking services…')+'<div class="skel" style="height:26px"></div>'.repeat(4);return}
+ const down=h.mode==='down',rows=[['API server','FastAPI',!down,down?'No response':h.ms[0]+' ms'],['Database','SQLite',!down,down?'Unknown':h.ms[1]+' ms'],['Lap-time model','Keras',h.mode==='ok',down?'Unknown':h.mode==='model'?'Not loaded':'lstm-v1 · '+h.ms[2]+' ms'],['FastF1 cache','Local files',!down,down?'Unknown':'3 races cached']];
+ el.innerHTML=(down?'<div class="err"><b>The API did not respond.</b><br>Start the backend with <span class="mono">uvicorn app.main:app</span>, then check again.</div>':h.mode==='model'?'<div class="err"><b>The lap-time model is not loaded.</b><br>Predictions fall back to the baseline until a trained model file is added.</div>':'')+
+ `<div class="tw"><table><tr><th>Service</th><th>Status</th><th class="n">Detail</th></tr>${rows.map(r=>`<tr><td><b>${r[0]}</b> <span class="muted">${r[1]}</span></td><td><span class="pill ${r[2]?'ok':down&&r[0]!=='API server'?'wt':'no'}">${r[2]?'Healthy':down&&r[0]!=='API server'?'Unknown':'Failing'}</span></td><td class="n">${r[3]}</td></tr>`).join('')}</table></div><p class="muted" style="font-size:13px">Last checked ${h.at}. Simulated result.</p>`}
+function runHealth(){const h=S.health;h.busy=true;dArch();setTimeout(()=>{h.busy=false;h.at=new Date().toLocaleTimeString();h.ms=[8+Math.random()*10|0,2+Math.random()*4|0,30+Math.random()*25|0,5];if(S.view==='arch')dArch()},700)}
+
+/* ---------- brand: Circuit A ---------- */
+const LP='M60 91L36 101C24 106 13 98 19 84L41 35C45 25 51 18 60 18C69 18 75 25 79 35L101 84C107 98 96 106 84 101Z',MO=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+const mark=(z,mono)=>`<svg width="${z}" height="${z}" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="${LP}" stroke="${mono?'currentColor':'url(#gLogo)'}" stroke-width="${mono?12:11}" stroke-linejoin="round"/>${mono?'<circle cx="60" cy="18" r="9" fill="currentColor"/>':'<path d="M60 81V101" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>'}</svg>`;
+const wordmark=z=>`${mark(z)}Apex<span>Strategy</span> AI`;
+const logoAnim=z=>`<svg width="${z}" height="${z}" viewBox="0 0 120 120" fill="none" role="img" aria-label="ApexStrategy AI logo"><path class="ldraw" pathLength="1" d="${LP}" stroke="url(#gLogo)" stroke-width="11" stroke-linejoin="round"/><path class="lpop" d="M60 81V101" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>${MO?`<circle r="5" style="fill:var(--ink)"><animateMotion dur="3s" begin="2.2s" repeatCount="indefinite" path="${LP}"/></circle>`:''}</svg>`;
+const loader=(z,label)=>`<div class="ldr" role="status"><svg width="${z}" height="${z}" viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="${LP}" style="stroke:var(--line)" stroke-width="${z<40?14:11}" stroke-linejoin="round"/><circle r="${z<40?13:9}" ${MO?'':'cx="60" cy="18"'} style="fill:var(--accent2)">${MO?`<animateMotion dur="1.4s" repeatCount="indefinite" path="${LP}"/>`:''}</circle></svg>${label?`<span>${label}</span>`:''}</div>`;
+const tile=(z,r)=>`<span class="tile" style="width:${z}px;height:${z}px;border-radius:${r}px">${mark(Math.round(z*.72),1)}</span>`;
+function vBrand(){return`<div class="stack"><div><h1>Brand</h1><p class="muted">Circuit A: a fictional circuit drawn as a letter A, with a start line and a car that keeps lapping.</p></div>
+ <section class="card" style="align-items:center"><div class="row" style="gap:28px;justify-content:center">${logoAnim(190)}<div class="stack" style="gap:10px"><div class="lock lkb">Apex<span>Strategy</span> AI</div><p class="muted">Find the fastest way to the flag.</p><p class="lbl">Intro: circuit draws from the start line, the line pops, a car laps</p><div><button class="btn" id="replaylogo">Replay animation</button></div></div></div></section>
+ <div class="g2">
+  <section class="card"><div class="chead"><h2>App icon and favicon</h2></div><div class="row" style="align-items:flex-end">${tile(110,28)}${tile(56,15)}${tile(32,9)}${tile(16,4)}</div><p class="lbl">512 · 180 · 32 · 16 px</p></section>
+  <section class="card"><div class="chead"><h2>Mark sizes</h2></div><div class="row" style="align-items:flex-end;gap:20px">${[96,64,40,24,16].map(z=>`<div class="ldr">${mark(z)}<span class="lbl">${z}</span></div>`).join('')}</div><p class="lbl">Full colour, minimum 16 px</p></section>
+  <section class="card"><div class="chead"><h2>Lockups</h2></div><div class="lock" style="background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px">${wordmark(36)}</div><div class="onlight"><div class="lock">${wordmark(36)}</div></div><div class="tile lock" style="justify-content:flex-start;border-radius:10px;padding:12px;gap:12px">${mark(36,1)}ApexStrategy AI</div></section>
+  <section class="card"><div class="chead"><h2>Loader</h2></div><div class="row" style="gap:36px;justify-content:center;flex:1">${loader(88,'Simulating strategy…')}${loader(32,'<span class="lbl">Button size</span>')}</div><p class="muted" style="font-size:13px">Used while a prediction is requested and while service health is checked.</p></section>
+ </div>
+ <section class="card"><div class="chead"><h2>Where the logo is used</h2></div><div class="tw"><table class="notes"><tr><th>Item</th><th>Where</th></tr><tr><td>Mark and wordmark</td><td>Top bar on every screen; click it to return to the landing page</td></tr><tr><td>Animated logo</td><td>Opening splash, landing page, this page</td></tr><tr><td>Loader</td><td>Lap-time prediction and Architecture health check</td></tr><tr><td>App icon</td><td>Browser tab and home-screen icon in the real build</td></tr></table></div>
+ <p class="note">Colours: gold #E3B755 to pale gold #F6E2A6 on navy #0B1026. Keep clear space around it equal to the width of the track, and do not stretch or rotate it.</p></section></div>`}
+
+
+/* ---------- render + events ---------- */
+const V={logo:[vBrand,()=>{}],arch:[vArch,dArch],home:[vHome,()=>{}],replay:[vReplay,dReplay],overview:[vOverview,dOverview],explorer:[vExplorer,dExplorer],predict:[vPredict,dPredict],strategy:[vStrategy,dStrategy],model:[vModel,dModel],notes:[vNotes,()=>{}]};
+function render(){const f=document.activeElement&&document.activeElement.id;
+  $('brand').innerHTML=wordmark(30);$('nav').innerHTML=VIEWS.map(([k,t])=>`<a href="#${k}" ${k==='notes'?'class="notes"':''} ${S.view===k?'aria-current="page"':''}>${t}</a>`).join('');
+  $('race').innerHTML=Object.entries(RACES).map(([k,r])=>`<option value="${k}" ${S.race==k?'selected':''}>${r.name}</option>`).join('');
+  $('driver').innerHTML=Object.entries(DRIVERS).map(([k,d])=>`<option value="${k}" ${S.driver==k?'selected':''}>${k} · ${d.name}</option>`).join('');
+  document.querySelector('.wrap').classList.toggle('home',S.view==='home');$('app').className=A?'enter':'';$('app').innerHTML=V[S.view][0]();V[S.view][1]();if(f&&$(f))$(f).focus()}
+function runPredict(){const p=S.pred,R=RACES[S.race];p.c=$('p_c').value;p.age=+$('p_age').value;p.lap=+$('p_lap').value;p.temp=+$('p_temp').value;p.err='';
+  if(!(p.age>=1)||!(p.lap>=1)||!(p.temp>=15&&p.temp<=55))p.err='Enter a tyre age and lap number of at least 1, and a track temperature between 15 and 55 °C.';
+  else if(p.lap>R.laps)p.err=`This race has ${R.laps} laps. Enter a lap number from 1 to ${R.laps}.`;
+  else if(p.age>p.lap)p.err=`Tyre age (${p.age} laps) cannot be greater than the lap number (${p.lap}). Lower the tyre age or raise the lap number.`;
+  if(p.err||p.pstate!=='live'){p.status='idle';return render()}
+  p.status='loading';render();setTimeout(()=>{p.res={c:p.c,age:p.age,lap:p.lap,temp:p.temp,t:predict(R,p,DRIVERS[S.driver].off)};p.status='done';A=1;render();A=0;const b=document.querySelector('.big'),T=p.res.t,t0=performance.now();if(b&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const f=n=>{const k=Math.min(1,(n-t0)/600);b.textContent=fl(T-1.2*(1-k)**3);if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f)}},550)}
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='pform')runPredict()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset,R=RACES[S.race];if(t.id==='rp_speed'){S.rp.speed=+t.value;return}if(t.id==='hmode'){S.health.mode=t.value;return runHealth()}
+  if(OPT[t.id]){setOpt(t.id,t.value);A=1}else if(t.id==='a_scon')S.as.sc.on=t.checked;else if(t.id==='a_sclap')S.as.sc.lap=Math.max(2,Math.min(R.laps-4,Math.round(+t.value)||2));else if(t.id==='skin'){setSkin(t.value);A=1}else if(t.id==='race'){S.race=t.value;resetRace();A=1}else if(t.id==='driver'){S.driver=t.value;S.pred.status='idle';A=1}
+  else if(d.cmp){S.cmp=Object.keys(DRIVERS).filter(k=>k===d.cmp?t.checked:S.cmp.includes(k))}
+  else if(t.id==='hidePit')S.hidePit=t.checked
+  else if(t.id==='pstate')S.pred.pstate=t.value
+  else if(d.preset){const i=+d.preset,j=+t.value;S.plans[i].preset=j;if(j>=0)S.plans[i].stints=mk(PRESETS[j][1],R.laps)}
+  else if(d.comp){const[i,j]=d.comp.split(',');S.plans[i].stints[j].c=t.value;S.plans[i].preset=-1}
+  else if(d.end){const[i,j]=d.end.split(',');S.plans[i].stints[j].end=Math.round(+t.value)||0;S.plans[i].preset=-1}
+  else return;render();A=0});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='rp_scrub'){const x=+t.value,i=Math.floor(x),c=RP.w.cum;S.rp.T=i>=c.length?RP.end:(i?c[i-1]:0)+(x-i)*(c[i]-(i?c[i-1]:0));rpUpdate();return}if(t.id==='a_pit')S.as.pit=+t.value;else if(t.id==='a_deg')S.as.degK=+t.value;else if(t.id==='a_fuel')S.as.fuel=+t.value;else return;dStrategy()});
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,N=RACES[S.race].laps;
+  if(t.id==='hcheck')return runHealth();
+  if(t.id==='replaylogo'){render();return}
+  if(t.id==='rp_play'){if(!S.rp.play&&S.rp.T>=RP.end)S.rp.T=0;S.rp.play=!S.rp.play;rpUpdate();return}
+  if(t.id==='findopt'){optimise();A=1}
+  else if(t.id==='useopt'){const pl={preset:-1,stints:JSON.parse(JSON.stringify(S.opt.stints))};if(S.plans.length<3)S.plans.push(pl);else S.plans[2]=pl}
+  else if(d.addplan!=null)S.plans.push({preset:2,stints:mk(PRESETS[2][1],N)});
+  else if(d.rmplan)S.plans.splice(+d.rmplan,1);
+  else if(d.addstop){const st=S.plans[d.addstop].stints,prev=st.length>1?st[st.length-2].end:0;st.splice(st.length-1,0,{c:'M',end:Math.round((prev+N)/2)});S.plans[d.addstop].preset=-1}
+  else if(d.rmstop){const[i,j]=d.rmstop.split(',');S.plans[i].stints.splice(+j,1);S.plans[i].preset=-1}
+  else if(t.id==='a_reset')S.as=defA(RACES[S.race]);
+  else if(t.id==='savecmp'){if(S._last)S.saved.unshift(S._last);$('savemsg').textContent='Saved. It is listed on the Overview screen.';return}
+  else if(d.load){const s=S.saved[d.load];S.race=s.race;S.plans=JSON.parse(JSON.stringify(s.plans));S.as=JSON.parse(JSON.stringify(s.as));location.hash='strategy';S.view='strategy'}
+  else if(t.id==='retry'){S.pred.pstate='live';return runPredict()}
+  else return;render();A=0});
+function route(){const h=location.hash.slice(1);S.view=V[h]?h:'home';A=1;render();A=0;window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>V[S.view][1](),150)});
+route();
+if(MO){const sp=$('splash');sp.innerHTML=`${logoAnim(150)}<div class="lock lkb">Apex<span>Strategy</span> AI</div>`;sp.classList.add('on');setTimeout(()=>sp.classList.add('out'),1700);setTimeout(()=>sp.remove(),2200)}else $('splash').remove();
+</script>
+
+</body></html>
