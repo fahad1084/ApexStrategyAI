@@ -6,6 +6,9 @@ Artifacts written to --out-dir (default ml/artifacts):
 
 Example:
     python ml/scripts/train_model.py --epochs 200 --seed 42
+    python ml/scripts/train_model.py --data data/expanded/processed/laps.csv
+        --out-dir ml/artifacts_expanded --train-seasons 2020 2021 2022 2023 2024
+        --val-seasons 2025 --test-seasons 2026
 """
 
 from __future__ import annotations
@@ -36,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="seasons held out entirely as the test split")
     p.add_argument("--val-events", type=int, default=3,
                    help="number of chronologically last non-test events used for validation")
+    p.add_argument("--val-seasons", type=int, nargs="+", default=None,
+                   help="seasons held out entirely for validation (overrides --val-events)")
+    p.add_argument("--train-seasons", type=int, nargs="+", default=None,
+                   help="restrict training to these seasons (default: all remaining)")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -46,7 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     cfg = TrainConfig(data_path=data, out_dir=Path(args.out_dir), epochs=args.epochs,
                       batch_size=args.batch_size, seed=args.seed, patience=args.patience,
                       learning_rate=args.learning_rate, gru_units=args.gru_units,
-                      test_seasons=tuple(args.test_seasons), n_val_events=args.val_events)
+                      test_seasons=tuple(args.test_seasons), n_val_events=args.val_events,
+                      val_seasons=tuple(args.val_seasons) if args.val_seasons else None,
+                      train_seasons=tuple(args.train_seasons) if args.train_seasons else None)
     try:
         train(cfg)
     except (RuntimeError, ValueError) as exc:

@@ -1,5 +1,6 @@
 import type {
   CompareRequest,
+  DatasetReport,
   DriverComparison,
   DriverInfo,
   EventInfo,
@@ -43,6 +44,7 @@ export const api = {
   listRuns: (signal?: Sig) => request<StrategyRunList>("/strategies", { query: { limit: 50 }, signal }),
   getRun: (id: string, signal?: Sig) => request<StrategyRunDetail>(`/strategies/${id}`, { signal }),
   runCsvUrl: (id: string) => `${API_BASE_URL.replace(/\/$/, "")}/strategies/${id}/export.csv`,
+  datasetReport: (signal?: Sig) => request<DatasetReport>("/dataset/report", { signal }),
   modelMetrics: (signal?: Sig) => request<ModelMetrics>("/model/metrics", { signal }),
   trainingHistory: (signal?: Sig) => request<TrainingHistory>("/model/training-history", { signal }),
   testPredictions: (signal?: Sig) =>

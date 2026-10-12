@@ -25,6 +25,7 @@ from _bootstrap import REPO_ROOT
 
 from app.data.cleaning import EXCLUSION_RULES, annotate_validity, exclusion_summary
 from app.data.schema import coerce_canonical
+from src.quality import ambiguous_event_names, check_schema, drop_duplicates, season_report
 
 SAMPLE_EVENT = (2023, "Bahrain Grand Prix", "Race")
 SAMPLE_DRIVERS = ["VER", "PER", "ALO", "SAI", "HAM", "STR"]
@@ -45,11 +46,20 @@ def main(argv: list[str] | None = None) -> int:
         logging.error("No session CSVs in %s. Run ml/scripts/download_data.py first.", args.in_dir)
         return 1
 
-    frames = [pd.read_csv(f, dtype={"track_status": "string"}) for f in files]
-    df = coerce_canonical(pd.concat(frames, ignore_index=True))
-    before = len(df)
-    df = df.drop_duplicates(["season", "event_name", "session_name", "driver_code", "lap_number"])
-    duplicates = before - len(df)
+    raw = {f.name: pd.read_csv(f, dtype={"track_status": "string"}) for f in files}
+    schema_issues = check_schema(raw)
+    for issue in schema_issues:
+        logging.warning("schema difference in %s: %s", issue["file"], issue)
+    df = coerce_canonical(pd.concat(raw.values(), ignore_index=True))
+    ambiguous = ambiguous_event_names(df)
+    if ambiguous:
+        logging.error("Event names map to several rounds (dedup key unsafe): %s", ambiguous)
+        return 2
+    df, dup_by_season = drop_duplicates(df)
+    duplicates = sum(dup_by_season.values())
+    manifest_path = Path(args.in_dir) / "download_manifest.json"
+    manifest = (json.loads(manifest_path.read_text(encoding="utf-8")).get("sessions", {})
+                if manifest_path.exists() else {})
     # Re-annotate so validity rules are always the current version.
     df = annotate_validity(df).sort_values(
         ["event_date", "event_name", "session_name", "driver_code", "lap_number"]
@@ -76,8 +86,11 @@ def main(argv: list[str] | None = None) -> int:
         "total_laps": int(len(df)),
         "valid_laps": int(df["is_valid"].sum()),
         "duplicates_removed": duplicates,
+        "schema_issues": schema_issues,
+        "missing_values": {c: int(df[c].isna().sum()) for c in df.columns if df[c].isna().any()},
         "exclusion_rules": dict(EXCLUSION_RULES),
         "exclusions": exclusion_summary(df),
+        "seasons": season_report(df, manifest, dup_by_season),
         "events": events,
     }
     report_path = out.parent / "dataset_report.json"

@@ -109,6 +109,9 @@ classDiagram
         +save_run(...) StrategyRun
         +get_run(id) StrategyRun
     }
+    class ComparisonService {
+        +compare(season, event, session, drivers, reference) dict
+    }
     class PredictionService {
         +predict(...) PredictionResult
     }
@@ -130,6 +133,8 @@ classDiagram
     StrategyService --> StrategyRunRepository
     StrategyService ..> SimulationContext : builds
     StrategyService ..> StrategyEvaluation : ranks
+    ComparisonService --> RaceDataSource
+    ComparisonService ..> LapRecord : aligns by lap number
     PredictionService --> RaceDataSource
     PredictionService --> LapTimePredictor
     PredictionService ..> PredictionResult : returns

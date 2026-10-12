@@ -256,14 +256,15 @@ def iter_training_samples(driver_laps: pd.DataFrame, total_laps: int):
     """
     laps = driver_laps.sort_values("lap_number").reset_index(drop=True)
     valid = laps[laps["is_valid"].fillna(False)].reset_index(drop=True)
-    for i in range(SEQ_LEN, len(valid)):
-        target_row = valid.iloc[i]
-        ctx = [_row_to_context(r) for _, r in valid.iloc[i - SEQ_LEN : i].iterrows()]
+    # Convert each row once; the window then slides over the converted laps.
+    rows = [r for _, r in valid.iterrows()]
+    contexts = [_row_to_context(r) for r in rows]
+    for i in range(SEQ_LEN, len(rows)):
         try:
-            feats = build_features(ctx, _row_to_target(target_row), total_laps)
+            feats = build_features(contexts[i - SEQ_LEN : i], _row_to_target(rows[i]), total_laps)
         except FeatureError:
             continue
-        yield target_row, feats
+        yield rows[i], feats
 
 
 def target_spec_from_row(row: pd.Series) -> TargetLap:

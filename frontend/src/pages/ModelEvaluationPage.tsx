@@ -5,6 +5,52 @@ import { ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { formatDelta, formatSeconds } from "../utils/format";
 
+/** Short lists are shown in full; long ones are grouped as "2023: 12 races · 2024: 5 races". */
+function summariseEvents(events: string[]): string {
+  if (events.length <= 8) return events.map((e) => e.replace(" (Race)", "")).join(", ");
+  const bySeason = new Map<string, number>();
+  for (const e of events) bySeason.set(e.slice(0, 4), (bySeason.get(e.slice(0, 4)) ?? 0) + 1);
+  return [...bySeason].map(([s, n]) => `${s}: ${n} races`).join(" · ");
+}
+
+function CoverageTable() {
+  const rep = useApi((s) => api.datasetReport(s), []);
+  const seasons = rep.data?.report?.seasons;
+  if (rep.loading || !seasons?.length) return null;
+  return (
+    <section className="card">
+      <h2>Dataset coverage by season</h2>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Season</th><th>Races</th><th>Raw laps</th><th>Usable laps</th><th>Excluded</th><th>Usable %</th>
+              <th>Tyre data</th><th>Weather</th><th>Failed sessions</th><th>Regulation era</th>
+            </tr>
+          </thead>
+          <tbody>
+            {seasons.map((s) => (
+              <tr key={s.season}>
+                <td>{s.season}</td>
+                <td>{s.races}</td>
+                <td>{s.raw_laps.toLocaleString()}</td>
+                <td>{s.usable_laps.toLocaleString()}</td>
+                <td>{s.excluded_laps.toLocaleString()}</td>
+                <td>{(s.usable_fraction * 100).toFixed(1)}%</td>
+                <td>{((s.feature_availability.compound ?? 0) * 100).toFixed(1)}%</td>
+                <td>{((s.feature_availability.track_temp ?? 0) * 100).toFixed(1)}%</td>
+                <td>{s.sessions_failed_or_missing.length}</td>
+                <td className="wrap">{s.regulation_era}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">From <code>data/processed/dataset_report.json</code>. Tyre data / weather = share of laps with a compound / track temperature.</p>
+    </section>
+  );
+}
+
 export function ModelEvaluationPage() {
   const m = useApi((s) => api.modelMetrics(s), []);
   const hist = useApi((s) => api.trainingHistory(s), []);
@@ -106,12 +152,16 @@ export function ModelEvaluationPage() {
         <section className="card">
           <h2>Data split (event-grouped, chronological)</h2>
           <dl className="split-list">
-            <dt>Train ({metadata.training_events.length} races, {metrics.n_samples.train.toLocaleString()} sequences)</dt>
-            <dd>{metadata.training_events.join(", ")}</dd>
-            <dt>Validation ({metadata.validation_events.length} races, {metrics.n_samples.val.toLocaleString()} sequences)</dt>
-            <dd>{metadata.validation_events.join(", ")}</dd>
-            <dt>Test ({metadata.test_events.length} races, {metrics.n_samples.test.toLocaleString()} sequences)</dt>
-            <dd>{metadata.test_events.join(", ")}</dd>
+            {([
+              ["Train", metadata.training_events, metrics.n_samples.train],
+              ["Validation", metadata.validation_events, metrics.n_samples.val],
+              ["Test", metadata.test_events, metrics.n_samples.test],
+            ] as [string, string[], number][]).map(([label, events, n]) => (
+              <div key={label}>
+                <dt>{label} ({events.length} races, {n.toLocaleString()} sequences)</dt>
+                <dd>{summariseEvents(events)}</dd>
+              </div>
+            ))}
           </dl>
         </section>
         <section className="card">
@@ -129,6 +179,8 @@ export function ModelEvaluationPage() {
           <ul className="notes">{metrics.notes.map((n) => <li key={n}>{n}</li>)}</ul>
         </section>
       </div>
+
+      <CoverageTable />
 
       {deg && (
         <section className="card">

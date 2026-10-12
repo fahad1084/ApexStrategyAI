@@ -57,15 +57,41 @@ class FastF1DataAdapter:
             self._ff1 = fastf1
         return self._ff1
 
-    def load_session_laps(self, season: int, event: str, session: str = "R") -> pd.DataFrame:
-        """Download (or read from cache) one session and return canonical laps."""
+    @staticmethod
+    def missing_components(s) -> list[str]:
+        """Sub-datasets FastF1 failed to load. ``Session.load`` logs such failures
+        instead of raising, so they must be checked explicitly."""
+        from fastf1.exceptions import DataNotLoadedError  # noqa: PLC0415
+
+        missing = []
+        for name in ("weather_data", "race_control_messages", "track_status"):
+            try:
+                if getattr(s, name) is None:
+                    missing.append(name)
+            except DataNotLoadedError:
+                missing.append(name)
+        return missing
+
+    def load_session_laps(self, season: int, event: str | int, session: str = "R",
+                          *, require_complete: bool = False) -> pd.DataFrame:
+        """Download (or read from cache) one session and return canonical laps.
+
+        ``event`` may be a name or a round number. FastF1's ``RateLimitExceededError``
+        is re-raised unchanged so callers can pause instead of hammering the API.
+        With ``require_complete`` a session whose weather, race-control messages or
+        track status failed to load is rejected rather than stored half-complete.
+        """
         ff1 = self._fastf1()
+        from fastf1.exceptions import RateLimitExceededError  # noqa: PLC0415
+
         try:
             s = ff1.get_session(season, event, session)
             # Telemetry is not needed for lap-level modelling; skipping it keeps
-            # the cache small. Messages are needed for accurate track status.
+            # the cache small. Messages are needed for deleted-lap flags.
             s.load(laps=True, telemetry=False, weather=True, messages=True)
             laps = s.laps
+        except RateLimitExceededError:
+            raise
         except Exception as exc:
             raise DataUnavailableError(
                 f"FastF1 could not load {season} {event} {session}: {exc}",
@@ -73,6 +99,13 @@ class FastF1DataAdapter:
             ) from exc
         if laps is None or len(laps) == 0:
             raise DataUnavailableError(f"FastF1 returned no laps for {season} {event} {session}")
+        if require_complete:
+            missing = self.missing_components(s)
+            if missing:
+                raise DataUnavailableError(
+                    f"Incomplete FastF1 load for {season} {event} {session}: missing {', '.join(missing)}",
+                    hint="Usually a transient API/rate-limit problem; re-run the download later.",
+                )
 
         weather = None
         try:

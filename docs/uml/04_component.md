@@ -16,7 +16,7 @@ flowchart TB
     end
 
     subgraph API["API layer — app/api + app/schemas"]
-        routes[routes_health / races / predictions / strategies / metrics]
+        routes[routes_health / races / comparison / predictions / strategies / metrics]
         schemas[Pydantic DTOs]
         errors[errors.py — JSON errors, request IDs]
         routes --> schemas
@@ -27,6 +27,7 @@ flowchart TB
         predSvc[PredictionService]
         stratSvc[StrategyService]
         metSvc[MetricsService]
+        cmpSvc[ComparisonService]
     end
 
     subgraph DOM["Domain — app/domain"]
@@ -57,7 +58,8 @@ flowchart TB
     container[core/container.py — composition root]
 
     client -- "HTTP JSON /api/v1" --> routes
-    routes --> raceSvc & predSvc & stratSvc & metSvc
+    routes --> raceSvc & predSvc & stratSvc & metSvc & cmpSvc
+    cmpSvc --> sourcePort
     raceSvc & predSvc & stratSvc --> sourcePort
     stratSvc --> rules
     stratSvc --> portsD

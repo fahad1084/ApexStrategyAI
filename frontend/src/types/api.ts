@@ -334,3 +334,23 @@ export interface DriverComparison {
   definitions: Record<string, string>;
   warnings: string[];
 }
+
+export interface SeasonCoverage {
+  season: number;
+  regulation_era: string;
+  races: number;
+  sessions: number;
+  sessions_failed_or_missing: { key: string; error: string | null }[];
+  drivers: number;
+  raw_laps: number;
+  usable_laps: number;
+  excluded_laps: number;
+  usable_fraction: number;
+  rain_laps: number;
+  feature_availability: Record<string, number>;
+}
+
+export interface DatasetReport {
+  available: boolean;
+  report: { total_laps: number; valid_laps: number; duplicates_removed: number; seasons?: SeasonCoverage[] } | null;
+}

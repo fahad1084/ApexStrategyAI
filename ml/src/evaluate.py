@@ -75,8 +75,17 @@ def grouped_mae(df: pd.DataFrame, key: str, min_n: int = 30) -> list[dict]:
     return sorted(rows, key=lambda x: x[key])
 
 
-def evaluate(artifacts: Path, data_path: Path, results_dir: Path) -> dict:
-    split = json.loads((artifacts / "split.json").read_text(encoding="utf-8"))
+def evaluate(artifacts: Path, data_path: Path, results_dir: Path, *, split_path: Path | None = None,
+             output_dir: Path | None = None) -> dict:
+    """Evaluate ``artifacts`` on the val/test events of ``split_path`` (default: the
+    artifacts' own split.json). Outputs go to ``output_dir`` (default: ``artifacts``).
+
+    Passing another model's split lets two models be compared on identical held-out
+    races (e.g. the original 17-race model on the expanded 2026 test set).
+    """
+    split = json.loads((split_path or artifacts / "split.json").read_text(encoding="utf-8"))
+    output_dir = output_dir or artifacts
+    output_dir.mkdir(parents=True, exist_ok=True)
     meta = json.loads((artifacts / "metadata.json").read_text(encoding="utf-8"))
     sets = load_split_samples(data_path, {"val": split["val"], "test": split["test"]})
     preds = {name: predict_all(s, artifacts) for name, s in sets.items()}
@@ -98,6 +107,8 @@ def evaluate(artifacts: Path, data_path: Path, results_dir: Path) -> dict:
         "units": "seconds",
         "model_labels": MODELS,
         "split": {k: v for k, v in split.items()},
+        "evaluated_on": {"data": data_path.name, "split_source": str((split_path or artifacts / "split.json").name),
+                         "external_split": split_path is not None},
         "n_samples": {"train": meta["n_samples"]["train"], "val": len(preds["val"]), "test": len(test)},
         "validation": overall["val"],
         "test": overall["test"],
@@ -116,10 +127,10 @@ def evaluate(artifacts: Path, data_path: Path, results_dir: Path) -> dict:
             *warnings,
         ],
     }
-    (artifacts / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    (output_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     cols = ["event_id", "driver_code", "lap_number", "compound", "actual", "reference",
             "previous_lap", "rolling_mean_3", "gradient_boosting", "gru"]
-    test[cols].round(4).to_csv(artifacts / "test_predictions.csv", index=False)
+    test[cols].round(4).to_csv(output_dir / "test_predictions.csv", index=False)
     make_plots(artifacts, results_dir, test, metrics)
     return metrics
 

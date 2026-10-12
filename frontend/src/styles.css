@@ -196,3 +196,4 @@ pre.code { background: #0b0e11; border: 1px solid var(--border); border-radius: 
 .card-warn { border-color: #6b5520; }
 .chart-tip { padding: 0.5rem 0.7rem; font-size: 0.82rem; line-height: 1.5; max-width: 320px; }
 .stint-row .stint-bar-wrap { margin-bottom: 0.6rem; }
+td.wrap { white-space: normal; min-width: 14rem; }

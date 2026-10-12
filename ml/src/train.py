@@ -46,6 +46,8 @@ class TrainConfig:
     dropout: float = 0.2
     test_seasons: tuple[int, ...] = (2024,)
     n_val_events: int = 3
+    val_seasons: tuple[int, ...] | None = None
+    train_seasons: tuple[int, ...] | None = None
 
 
 def set_seeds(seed: int) -> None:
@@ -75,7 +77,11 @@ def train(cfg: TrainConfig) -> dict:
     cfg.out_dir.mkdir(parents=True, exist_ok=True)
 
     laps = load_laps(cfg.data_path)
-    split = chronological_event_split(laps, list(cfg.test_seasons), cfg.n_val_events)
+    split = chronological_event_split(
+        laps, list(cfg.test_seasons), cfg.n_val_events,
+        val_seasons=list(cfg.val_seasons) if cfg.val_seasons else None,
+        train_seasons=list(cfg.train_seasons) if cfg.train_seasons else None,
+    )
     log.info("split: train=%d val=%d test=%d events", len(split.train), len(split.val), len(split.test))
     (cfg.out_dir / "split.json").write_text(json.dumps(split.as_dict(), indent=2), encoding="utf-8")
 
@@ -155,6 +161,10 @@ def train(cfg: TrainConfig) -> dict:
         "validation_events": split.val,
         "test_events": split.test,
         "n_samples": {"train": len(tr), "val": len(va)},
+        "split_rule": {"test_seasons": list(cfg.test_seasons),
+                       "val_seasons": list(cfg.val_seasons) if cfg.val_seasons else None,
+                       "val_last_n_events": None if cfg.val_seasons else cfg.n_val_events,
+                       "train_seasons": list(cfg.train_seasons) if cfg.train_seasons else None},
         "data_path": cfg.data_path.name,
     }
     (cfg.out_dir / "metadata.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")

@@ -30,6 +30,14 @@ cd ../frontend && npm test                   # Vitest
 | Model artifact missing | `test_repository_and_loading.py` | `ModelUnavailableError`, registry status, feature-order mismatch |
 | Data adapter & schema & cleaning | `test_repository_and_loading.py` | missing file → 503 error, queries, every exclusion rule |
 | ML pipeline | `test_ml_pipeline.py` | event-grouped chronological split (disjoint), sample building, degradation fit |
+| Driver/session validation | `test_comparison.py` | 2–4 unique 3-letter codes, unknown driver/session, reference must be selected |
+| Comparison statistics | `test_comparison.py` | mean/median/best/std on representative laps only; no-valid-lap and retirement cases |
+| Lap alignment & pace delta | `test_comparison.py` | laps 1…N aligned, missing laps null, deltas only on comparable laps, sign convention |
+| Missing lap / tyre data | `test_comparison.py` | timing gaps vs laps not reached; incomplete compound/tyre-age flags; pit stops need in+out lap |
+| Dataset expansion | `test_dataset_expansion.py` | completed-race schedule filter (testing/future/too-recent excluded), season ranges, season-based chronological split + overlap/order errors |
+| Normalisation & duplicates | `test_dataset_expansion.py` | cross-season coercion keeps missing as NA, per-season duplicate counts, ambiguous event names, schema differences |
+| Coverage report | `test_dataset_expansion.py` | per-season raw/usable/excluded laps, feature availability, failed sessions, regulation era |
+| Download robustness | `test_dataset_expansion.py` | resumable manifest persisted across runs; incomplete FastF1 loads detected |
 
 ## Backend integration tests (`backend/tests/integration`)
 
@@ -43,6 +51,7 @@ cd ../frontend && npm test                   # Vitest
 | Model missing → 503 (prediction, strategy, metrics) | `test_prediction_without_model_returns_503` |
 | Strategy compare (neural + degradation, searched + fixed) | `test_compare_neural_with_test_predictor`, `test_compare_fixed_pit_laps_and_degradation`, `test_compare_validation_errors` |
 | SQLite persistence: save → list → reopen → CSV export | `test_save_list_reopen_export` |
+| Driver comparison API success + errors (400/404/422) | `test_driver_comparison_on_sample`, `test_driver_comparison_errors` |
 | Metrics endpoints | `test_metrics_endpoints_serve_artifact_files` |
 | CORS restricted to configured origins | `test_cors_allows_only_configured_origin` |
 | Versioned OpenAPI routes | `test_openapi_lists_versioned_routes` |
@@ -50,6 +59,7 @@ cd ../frontend && npm test                   # Vitest
 
 ## Frontend tests (`frontend/src/test`)
 - `client.test.ts` — API client: success + query building, 503 setup error with hint/request ID, 422 detail formatting, non-JSON error bodies, network failure message.
+- `driverComparison.test.tsx` — 2–4 selection limits, reconciliation on session change, colour stability, chart data (representative vs excluded vs missing laps), SC range grouping, page rendering from an API response, adding a driver re-fetches without clearing the page, error state with hint.
 - `components.test.tsx` — `ErrorState` (setup vs generic, retry), `StintBar` proportions and accessible label, empty states, unknown compound label, time formatting.
 
 ## Manual verification checklist (performed in the browser)
@@ -59,7 +69,8 @@ cd ../frontend && npm test                   # Vitest
 | Race explorer | selectors cascade; lap chart with excluded laps + pit markers; stint bar/table; lap table filter |
 | Prediction | only eligible laps listed; result shows model version, baselines, actual, inputs |
 | Strategy | compare returns ranked plans; save → URL `?run=<id>`; reopen from list; CSV export |
-| Model evaluation | metrics, loss curves, scatter, per-race bars, split lists |
+| Driver comparison | 2–4 driver chips; lap chart with SC band and hollow excluded-lap markers; DNF flagged; colours stable when removing a driver; reference change flips delta sign |
+| Model evaluation | metrics, loss curves, scatter, per-race bars, split lists, per-season coverage |
 | Error states | backend stopped → "Cannot reach the API" with fix hint and Retry |
 | Responsive | no horizontal page overflow at 375 px width on all six screens |
 
