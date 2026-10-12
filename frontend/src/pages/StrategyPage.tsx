@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ApiError, toApiError } from "../api/client";
 import { api } from "../api/endpoints";
-import { StrategyLapChart, SERIES } from "../components/Charts";
+import { StrategyLapChart } from "../components/Charts";
+import { seriesColor } from "../utils/tokens";
 import { CompoundBadge, StintBar } from "../components/Race";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
@@ -117,7 +118,7 @@ export function StrategyPage() {
         <section className="card">
           <h2>Plans</h2>
           {plans.map((p, i) => (
-            <fieldset key={i} className="plan-editor" style={{ ["--accent" as string]: SERIES[i % SERIES.length] }}>
+            <fieldset key={i} className="plan-editor" style={{ ["--accent" as string]: seriesColor(i) }}>
               <legend>
                 <input aria-label={`Plan ${i + 1} name`} value={p.name} maxLength={40}
                   onChange={(e) => updatePlan(i, { name: e.target.value })} />
@@ -274,7 +275,7 @@ function ComparisonView({ result, saved }: { result: StrategyComparison; saved: 
               {result.plans.map((p, i) => (
                 <tr key={p.name}>
                   <td>{p.rank}</td>
-                  <td><span className="swatch" style={{ background: SERIES[i % SERIES.length] }} aria-hidden="true" /> {p.name}</td>
+                  <td><span className="swatch" style={{ background: seriesColor(i) }} aria-hidden="true" /> {p.name}</td>
                   <td>{p.compounds.map((c, k) => <CompoundBadge key={k} compound={c} />)}</td>
                   <td>{p.pit_laps.join(", ")} <span className="muted small">({p.pit_laps_mode})</span></td>
                   <td>{formatRaceTime(p.predicted_driving_time_seconds)}</td>

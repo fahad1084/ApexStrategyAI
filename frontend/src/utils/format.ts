@@ -6,6 +6,14 @@ export function formatLapTime(seconds: number | null | undefined): string {
   return m > 0 ? `${m}:${s.toFixed(3).padStart(6, "0")}` : s.toFixed(3);
 }
 
+/** Axis label with one decimal: 95.608 -> "1:35.6" */
+export function formatLapTimeAxis(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "";
+  const m = Math.floor(seconds / 60);
+  const s = seconds - m * 60;
+  return m > 0 ? `${m}:${s.toFixed(1).padStart(4, "0")}` : s.toFixed(1);
+}
+
 /** 5460.036 -> "1:31:00.036" */
 export function formatRaceTime(seconds: number | null | undefined): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "—";

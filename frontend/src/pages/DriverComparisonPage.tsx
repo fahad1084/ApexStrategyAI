@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../api/endpoints";
-import { SERIES } from "../components/Charts";
+import { seriesColor } from "../utils/tokens";
 import { DriverLapChart, PaceDeltaChart } from "../components/ComparisonCharts";
 import { CompoundBadge, StintBar } from "../components/Race";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
@@ -39,7 +39,7 @@ export function DriverComparisonPage() {
     ready,
   );
   const colors = useMemo(
-    () => Object.fromEntries(selected.map((d) => [d, SERIES[(slots[d] ?? 0) % SERIES.length]])),
+    () => Object.fromEntries(selected.map((d) => [d, seriesColor(slots[d] ?? 0)])),
     [selected, slots],
   );
   // While a new request runs, keep showing the previous result for drivers still selected

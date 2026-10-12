@@ -99,7 +99,7 @@ export function ModelEvaluationPage() {
 
       <section className="card">
         <h2>Test-split error by model</h2>
-        <ErrorBarChart data={comparisonData} xKey="model" series={[["mae", "MAE"], ["rmse", "RMSE"]]} />
+        <ErrorBarChart data={comparisonData} xKey="model" series={[["mae", "MAE"], ["rmse", "RMSE"]]} label="Test-split MAE and RMSE by model" />
         <div className="table-wrap">
           <table>
             <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>Median |error|</th><th>R² (delta)</th><th>n</th><th>Val MAE</th></tr></thead>
@@ -145,7 +145,7 @@ export function ModelEvaluationPage() {
 
       <section className="card">
         <h2>Test MAE by race</h2>
-        <ErrorBarChart data={eventData} xKey="event" series={[["gru", "GRU"], ["previous_lap", "Previous-lap baseline"]]} />
+        <ErrorBarChart data={eventData} xKey="event" series={[["gru", "GRU"], ["previous_lap", "Previous-lap baseline"]]} label="Test MAE by race for the GRU and the previous-lap baseline" />
       </section>
 
       <div className="two-col">
