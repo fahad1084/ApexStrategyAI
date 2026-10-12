@@ -7,6 +7,9 @@ import { OverviewPage } from "./pages/OverviewPage";
 
 // Chart-heavy pages are code-split so the first load stays small.
 const RaceExplorerPage = lazy(() => import("./pages/RaceExplorerPage").then((m) => ({ default: m.RaceExplorerPage })));
+const DriverComparisonPage = lazy(() =>
+  import("./pages/DriverComparisonPage").then((m) => ({ default: m.DriverComparisonPage })),
+);
 const PredictionPage = lazy(() => import("./pages/PredictionPage").then((m) => ({ default: m.PredictionPage })));
 const StrategyPage = lazy(() => import("./pages/StrategyPage").then((m) => ({ default: m.StrategyPage })));
 const ModelEvaluationPage = lazy(() => import("./pages/ModelEvaluationPage").then((m) => ({ default: m.ModelEvaluationPage })));
@@ -20,6 +23,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route index element={<OverviewPage />} />
               <Route path="races" element={<RaceExplorerPage />} />
+              <Route path="compare" element={<DriverComparisonPage />} />
               <Route path="predict" element={<PredictionPage />} />
               <Route path="strategy" element={<StrategyPage />} />
               <Route path="model" element={<ModelEvaluationPage />} />

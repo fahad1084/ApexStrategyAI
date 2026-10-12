@@ -1,5 +1,6 @@
 import type {
   CompareRequest,
+  DriverComparison,
   DriverInfo,
   EventInfo,
   Health,
@@ -30,6 +31,11 @@ export const api = {
     request<{ drivers: DriverInfo[] }>("/drivers", { query: { season, event, session }, signal }),
   laps: (season: number, event: string, session: string, driver: string, signal?: Sig) =>
     request<LapsResponse>("/laps", { query: { season, event, session, driver, limit: 500 }, signal }),
+  compareDrivers: (season: number, event: string, session: string, drivers: string[], reference: string, signal?: Sig) =>
+    request<DriverComparison>("/drivers/compare", {
+      query: { season, event, session, drivers: drivers.join(","), reference },
+      signal,
+    }),
   predictLapTime: (body: PredictionRequest) =>
     request<PredictionResponse>("/predictions/lap-time", { method: "POST", body }),
   compareStrategies: (body: CompareRequest) =>

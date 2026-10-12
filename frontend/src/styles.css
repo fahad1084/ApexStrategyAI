@@ -179,3 +179,20 @@ pre.code { background: #0b0e11; border: 1px solid var(--border); border-radius: 
   .metric-value { font-size: 1.3rem; }
   h1 { font-size: 1.4rem; }
 }
+
+/* Driver comparison */
+.driver-picker { border: none; padding: 0; margin: 0.9rem 0 0.4rem; }
+.driver-picker legend { font-size: 0.82rem; color: var(--text-2); margin-bottom: 0.4rem; padding: 0; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.6rem; border-radius: 999px;
+  border: 1px solid #3a4652; background: var(--surface-2); color: var(--text); font: inherit; font-size: 0.85rem; cursor: pointer;
+}
+.chip:hover:not(:disabled) { border-color: var(--accent); }
+.chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.chip-on { border-color: var(--chip, var(--accent)); box-shadow: inset 0 0 0 1px var(--chip, var(--accent)); font-weight: 600; }
+.chip-sub { color: var(--muted); font-size: 0.75rem; font-weight: 400; }
+.chip .swatch { margin-right: 0; }
+.card-warn { border-color: #6b5520; }
+.chart-tip { padding: 0.5rem 0.7rem; font-size: 0.82rem; line-height: 1.5; max-width: 320px; }
+.stint-row .stint-bar-wrap { margin-bottom: 0.6rem; }

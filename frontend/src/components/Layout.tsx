@@ -7,6 +7,7 @@ import { LoadingState } from "./States";
 const NAV = [
   { to: "/", label: "Overview", end: true },
   { to: "/races", label: "Race Explorer" },
+  { to: "/compare", label: "Driver Comparison" },
   { to: "/predict", label: "Lap Prediction" },
   { to: "/strategy", label: "Strategy Simulator" },
   { to: "/model", label: "Model Evaluation" },

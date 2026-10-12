@@ -286,3 +286,51 @@ export interface TestPredictions {
   returned: number;
   rows: { event_id: string; driver_code: string; lap_number: number; actual: number; gru: number; previous_lap: number }[];
 }
+
+export interface ComparisonLapPoint {
+  lap_time_seconds: number | null;
+  is_valid: boolean;
+  exclusion_reason: string | null;
+  compound: string | null;
+  tyre_life: number | null;
+  pit_in: boolean | null;
+  pit_out: boolean | null;
+}
+
+export interface DriverSummary {
+  driver_code: string;
+  team: string | null;
+  laps_completed: number;
+  laps_with_time: number;
+  missing_lap_times: number;
+  laps_not_completed: number;
+  valid_laps: number;
+  excluded_laps: number;
+  exclusions: Record<string, number>;
+  mean_lap_seconds: number | null;
+  median_lap_seconds: number | null;
+  best_lap_seconds: number | null;
+  std_lap_seconds: number | null;
+  pit_stop_count: number;
+  pit_laps: number[];
+  pit_count_reliable: boolean;
+  finished_all_laps: boolean;
+  compound_data_complete: boolean;
+  tyre_life_data_complete: boolean;
+  stints: Stint[];
+}
+
+export interface DriverComparison {
+  season: number;
+  event_name: string;
+  session_name: string;
+  total_laps: number;
+  reference_driver: string;
+  drivers: DriverSummary[];
+  laps: { lap_number: number; drivers: Record<string, ComparisonLapPoint | null> }[];
+  pace_delta: { lap_number: number; deltas: Record<string, number | null> }[];
+  pace_delta_summary: Record<string, { comparable_laps: number; mean_delta_seconds: number | null; median_delta_seconds: number | null }>;
+  neutralised_laps: number[];
+  definitions: Record<string, string>;
+  warnings: string[];
+}

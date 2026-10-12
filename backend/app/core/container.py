@@ -16,6 +16,7 @@ from app.ml.model_loader import SETUP_HINT, ModelRegistry
 from app.ml.predictor import KerasLapTimePredictor, LapTimePredictor
 from app.repositories.sqlite_strategy_repository import SqliteStrategyRunRepository
 from app.repositories.strategy_repository import StrategyRunRepository
+from app.services.comparison_service import ComparisonService
 from app.services.metrics_service import MetricsService
 from app.services.prediction_service import PredictionService
 from app.services.race_service import RaceService
@@ -57,6 +58,7 @@ class Container:
     prediction_service: PredictionService
     strategy_service: StrategyService
     metrics_service: MetricsService
+    comparison_service: ComparisonService
 
 
 def build_container(settings: Settings, *, data_source: RaceDataSource | None = None,
@@ -90,4 +92,5 @@ def build_container(settings: Settings, *, data_source: RaceDataSource | None = 
         strategy_service=StrategyService(source, estimator_factory, repo),
         metrics_service=MetricsService(
             settings.artifacts_dir, settings.processed_data_path.parent / "dataset_report.json"),
+        comparison_service=ComparisonService(source),
     )

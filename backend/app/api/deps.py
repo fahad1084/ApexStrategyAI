@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import Request
 
 from app.core.container import Container
+from app.services.comparison_service import ComparisonService
 from app.services.metrics_service import MetricsService
 from app.services.prediction_service import PredictionService
 from app.services.race_service import RaceService
@@ -27,3 +28,7 @@ def strategy_service(request: Request) -> StrategyService:
 
 def metrics_service(request: Request) -> MetricsService:
     return get_container(request).metrics_service
+
+
+def comparison_service(request: Request) -> ComparisonService:
+    return get_container(request).comparison_service

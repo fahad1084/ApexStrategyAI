@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     errors,
+    routes_comparison,
     routes_health,
     routes_metrics,
     routes_predictions,
@@ -51,6 +52,6 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         expose_headers=["X-Request-ID", "Content-Disposition"],
     )
     errors.install(app)
-    for r in (routes_health, routes_races, routes_predictions, routes_strategies, routes_metrics):
+    for r in (routes_health, routes_comparison, routes_races, routes_predictions, routes_strategies, routes_metrics):
         app.include_router(r.router, prefix=settings.api_prefix)
     return app

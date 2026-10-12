@@ -19,18 +19,18 @@ import { formatLapTime } from "../utils/format";
 // Categorical slots validated (dataviz validator) against the dark surface #161b21:
 // blue, orange, aqua — all checks pass. Fixed order; colour follows the entity.
 export const SERIES = ["#3987e5", "#d95926", "#199e70", "#c98500"];
-const GRID = "#2a323b";
-const AXIS = "#9aa5b1";
-const MUTED_MARK = "#6b7682";
+export const GRID = "#2a323b";
+export const AXIS = "#9aa5b1";
+export const MUTED_MARK = "#6b7682";
 
-const axisProps = { stroke: GRID, tick: { fill: AXIS, fontSize: 12 }, tickLine: false } as const;
-const tooltipStyle = {
+export const axisProps = { stroke: GRID, tick: { fill: AXIS, fontSize: 12 }, tickLine: false } as const;
+export const tooltipStyle = {
   contentStyle: { background: "#1d242c", border: "1px solid #33404c", borderRadius: 8, color: "#e8ecef" },
   labelStyle: { color: "#e8ecef" },
   itemStyle: { color: "#e8ecef" },
 };
 
-function domainPadding([min, max]: [number, number], pad = 0.5): [number, number] {
+export function domainPadding([min, max]: [number, number], pad = 0.5): [number, number] {
   return [Math.floor((min - pad) * 2) / 2, Math.ceil((max + pad) * 2) / 2];
 }
 

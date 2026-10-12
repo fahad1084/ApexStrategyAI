@@ -182,6 +182,36 @@ def test_save_list_reopen_export(client: TestClient):
     assert_error(client.get(f"{API}/strategies/not-an-id"), 422, "validation_error")
 
 
+# -- driver comparison -------------------------------------------------------------------
+def test_driver_comparison_on_sample(client: TestClient):
+    r = client.get(f"{API}/drivers/compare", params={**EV, "drivers": "ver,ham,alo", "reference": "HAM"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["reference_driver"] == "HAM"
+    assert [d["driver_code"] for d in body["drivers"]] == ["VER", "HAM", "ALO"]
+    assert len(body["laps"]) == body["total_laps"] == 57
+    assert set(body["laps"][10]["drivers"]) == {"VER", "HAM", "ALO"}
+    for d in body["drivers"]:
+        assert d["valid_laps"] + d["excluded_laps"] == d["laps_completed"]
+        assert d["median_lap_seconds"] is not None and d["best_lap_seconds"] <= d["median_lap_seconds"]
+        assert len(d["stints"]) >= 2
+    assert set(body["pace_delta_summary"]) == {"VER", "ALO"}
+    assert "positive" in body["definitions"]["pace_delta"].lower()
+
+
+def test_driver_comparison_errors(client: TestClient):
+    url = f"{API}/drivers/compare"
+    assert_error(client.get(url, params={**EV, "drivers": "VER"}), 400, "invalid_request")
+    assert_error(client.get(url, params={**EV, "drivers": "VER,HAM,ALO,SAI,STR"}), 400, "invalid_request")
+    r = client.get(url, params={**EV, "drivers": "VER,LEC"})
+    assert_error(r, 404, "not_found")
+    assert "Available drivers" in r.json()["error"]["hint"]
+    nowhere = {"season": 2023, "event": "Nowhere GP", "drivers": "VER,HAM"}
+    assert_error(client.get(url, params=nowhere), 404, "not_found")
+    assert_error(client.get(url, params={**EV, "drivers": "VER,HAM", "reference": "ALO"}), 400, "invalid_request")
+    assert_error(client.get(url, params={**EV}), 422, "validation_error")
+
+
 # -- metrics -----------------------------------------------------------------------------
 def test_metrics_endpoints_serve_artifact_files(client: TestClient):
     m = client.get(f"{API}/model/metrics").json()
@@ -205,5 +235,5 @@ def test_openapi_lists_versioned_routes(client: TestClient):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ["/health", "/seasons", "/events", "/sessions", "/drivers", "/laps",
               "/predictions/lap-time", "/strategies/compare", "/strategies",
-              "/strategies/{strategy_id}", "/model/metrics"]:
+              "/strategies/{strategy_id}", "/model/metrics", "/drivers/compare"]:
         assert f"{API}{p}" in paths
