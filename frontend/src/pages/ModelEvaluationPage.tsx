@@ -1,7 +1,7 @@
 import { api } from "../api/endpoints";
 import { ActualVsPredictedChart, ErrorBarChart, LossChart } from "../components/Charts";
-import { MetricCard } from "../components/Race";
-import { ErrorState, LoadingState } from "../components/States";
+import { Card, CompoundBadge, StatStrip } from "../components/Race";
+import { ErrorState, LoadingState, Note } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { formatDelta, formatSeconds } from "../utils/format";
 
@@ -18,28 +18,28 @@ function CoverageTable() {
   const seasons = rep.data?.report?.seasons;
   if (rep.loading || !seasons?.length) return null;
   return (
-    <section className="card">
-      <h2>Dataset coverage by season</h2>
-      <div className="table-wrap">
+    <Card title="Dataset coverage by season" provenance="actual">
+      <div className="tw">
         <table>
           <thead>
             <tr>
-              <th>Season</th><th>Races</th><th>Raw laps</th><th>Usable laps</th><th>Excluded</th><th>Usable %</th>
-              <th>Tyre data</th><th>Weather</th><th>Failed sessions</th><th>Regulation era</th>
+              <th className="n">Season</th><th className="n">Races</th><th className="n">Raw laps</th><th className="n">Usable laps</th>
+              <th className="n">Excluded</th><th className="n">Usable %</th><th className="n">Tyre data</th><th className="n">Weather</th>
+              <th className="n">Failed sessions</th><th className="wrap">Regulation era</th>
             </tr>
           </thead>
           <tbody>
             {seasons.map((s) => (
               <tr key={s.season}>
-                <td>{s.season}</td>
-                <td>{s.races}</td>
-                <td>{s.raw_laps.toLocaleString()}</td>
-                <td>{s.usable_laps.toLocaleString()}</td>
-                <td>{s.excluded_laps.toLocaleString()}</td>
-                <td>{(s.usable_fraction * 100).toFixed(1)}%</td>
-                <td>{((s.feature_availability.compound ?? 0) * 100).toFixed(1)}%</td>
-                <td>{((s.feature_availability.track_temp ?? 0) * 100).toFixed(1)}%</td>
-                <td>{s.sessions_failed_or_missing.length}</td>
+                <td className="n">{s.season}</td>
+                <td className="n">{s.races}</td>
+                <td className="n">{s.raw_laps.toLocaleString()}</td>
+                <td className="n">{s.usable_laps.toLocaleString()}</td>
+                <td className="n">{s.excluded_laps.toLocaleString()}</td>
+                <td className="n">{(s.usable_fraction * 100).toFixed(1)}%</td>
+                <td className="n">{((s.feature_availability.compound ?? 0) * 100).toFixed(1)}%</td>
+                <td className="n">{((s.feature_availability.track_temp ?? 0) * 100).toFixed(1)}%</td>
+                <td className="n">{s.sessions_failed_or_missing.length}</td>
                 <td className="wrap">{s.regulation_era}</td>
               </tr>
             ))}
@@ -47,7 +47,7 @@ function CoverageTable() {
         </table>
       </div>
       <p className="muted small">From <code>data/processed/dataset_report.json</code>. Tyre data / weather = share of laps with a compound / track temperature.</p>
-    </section>
+    </Card>
   );
 }
 
@@ -56,10 +56,10 @@ export function ModelEvaluationPage() {
   const hist = useApi((s) => api.trainingHistory(s), []);
   const preds = useApi((s) => api.testPredictions(s), []);
 
-  if (m.loading) return <div className="page"><h1>Model evaluation</h1><LoadingState label="Loading evaluation artifacts…" /></div>;
+  if (m.loading) return <div className="page enter"><h1>Model evaluation</h1><LoadingState label="Loading evaluation artifacts…" skeleton={3} /></div>;
   if (m.error || !m.data)
     return (
-      <div className="page">
+      <div className="page enter">
         <h1>Model evaluation</h1>
         {m.error && <ErrorState error={m.error} onRetry={m.reload} />}
       </div>
@@ -78,60 +78,43 @@ export function ModelEvaluationPage() {
     previous_lap: Number(e.previous_lap_mae_s),
   }));
   const gruBetter = metrics.comparison.gru_beats_best_simple_baseline_on_test;
+  const best = metrics.comparison.best_simple_baseline;
 
   return (
-    <div className="page">
-      <h1>Model evaluation</h1>
-      <p className="lead">
-        All numbers below are read from <code>ml/artifacts/metrics.json</code>, produced by{" "}
-        <code>ml/scripts/evaluate_model.py</code> on races the model never saw during training or model selection.
-      </p>
-
-      <section className="grid-4">
-        <MetricCard label="GRU test MAE" value={formatSeconds(metrics.test.gru.mae_s)} />
-        <MetricCard label="GRU test RMSE" value={formatSeconds(metrics.test.gru.rmse_s)} />
-        <MetricCard label="R² on lap-time delta" value={metrics.test.gru.r2_delta?.toFixed(3) ?? "—"}
-          sub="vs. mean of previous 5 laps (see note)" />
-        <MetricCard label={`vs ${metrics.comparison.best_simple_baseline.replaceAll("_", " ")}`}
-          value={formatDelta(metrics.comparison.gru_mae_minus_baseline_mae_s)}
-          sub={gruBetter ? "GRU has lower MAE on test" : "GRU does NOT beat this baseline"} tone={gruBetter ? "good" : "warn"} />
-      </section>
-
-      <section className="card">
-        <h2>Test-split error by model</h2>
-        <ErrorBarChart data={comparisonData} xKey="model" series={[["mae", "MAE"], ["rmse", "RMSE"]]} label="Test-split MAE and RMSE by model" />
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>Median |error|</th><th>R² (delta)</th><th>n</th><th>Val MAE</th></tr></thead>
-            <tbody>
-              {models.map((k) => (
-                <tr key={k}>
-                  <td>{metrics.model_labels[k]}</td>
-                  <td>{formatSeconds(metrics.test[k].mae_s)}</td>
-                  <td>{formatSeconds(metrics.test[k].rmse_s)}</td>
-                  <td>{formatSeconds(metrics.test[k].median_abs_error_s)}</td>
-                  <td>{metrics.test[k].r2_delta?.toFixed(3) ?? "—"}</td>
-                  <td>{metrics.test[k].n.toLocaleString()}</td>
-                  <td>{formatSeconds(metrics.validation[k].mae_s)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <div className="two-col">
-        <section className="card">
-          <h2>Training / validation loss</h2>
-          {hist.loading && <LoadingState />}
-          {hist.error && <ErrorState error={hist.error} onRetry={hist.reload} />}
-          {hist.data && <LossChart history={hist.data} />}
-          <p className="muted small">
-            {hist.data?.loss_name}. Early stopping restored epoch {metadata.best_epoch} of {metadata.epochs_trained}.
+    <div className="page enter">
+      <div className="title-row">
+        <div>
+          <h1>Model evaluation</h1>
+          <p className="lead">
+            All numbers below are read from <code>ml/artifacts/metrics.json</code>, produced by{" "}
+            <code>ml/scripts/evaluate_model.py</code> on races the model never saw during training or model selection.
           </p>
-        </section>
-        <section className="card">
-          <h2>Actual vs predicted (test split)</h2>
+        </div>
+      </div>
+
+      <Note>
+        <b>Held-out test set: {metrics.split.test.length} races, {metrics.n_samples.test.toLocaleString()} lap predictions.</b>
+        <span>Split by whole race and in time order, so no test lap leaks into training. Model {metrics.model_version}.</span>
+      </Note>
+
+      <StatStrip
+        items={[
+          { label: "GRU · MAE", value: formatSeconds(metrics.test.gru.mae_s), tone: "pred" },
+          { label: "GRU · RMSE", value: formatSeconds(metrics.test.gru.rmse_s), tone: "pred" },
+          { label: `${best.replaceAll("_", " ")} · MAE`, value: formatSeconds(metrics.test[best]?.mae_s) },
+          { label: `${best.replaceAll("_", " ")} · RMSE`, value: formatSeconds(metrics.test[best]?.rmse_s) },
+          {
+            label: "MAE vs best simple baseline",
+            value: formatDelta(metrics.comparison.gru_mae_minus_baseline_mae_s),
+            tone: gruBetter ? "good" : "bad",
+            sub: gruBetter ? "GRU has lower MAE on test" : "GRU does NOT beat this baseline",
+          },
+          { label: "R² on lap-time delta", value: metrics.test.gru.r2_delta?.toFixed(3) ?? "—", sub: "vs. mean of previous 5 laps" },
+        ]}
+      />
+
+      <div className="g2">
+        <Card title="Predicted vs actual" provenance="predicted">
           {preds.loading && <LoadingState />}
           {preds.error && <ErrorState error={preds.error} onRetry={preds.reload} />}
           {preds.data && <ActualVsPredictedChart preds={preds.data} />}
@@ -140,17 +123,73 @@ export function ModelEvaluationPage() {
               Deterministic sample of {preds.data.returned} of {preds.data.total.toLocaleString()} test predictions.
             </p>
           )}
-        </section>
+        </Card>
+        <Card title="Training and validation loss">
+          {hist.loading && <LoadingState />}
+          {hist.error && <ErrorState error={hist.error} onRetry={hist.reload} />}
+          {hist.data && <LossChart history={hist.data} />}
+          <p className="muted small">
+            {hist.data?.loss_name}. Early stopping restored epoch {metadata.best_epoch} of {metadata.epochs_trained}.
+          </p>
+        </Card>
       </div>
 
-      <section className="card">
-        <h2>Test MAE by race</h2>
-        <ErrorBarChart data={eventData} xKey="event" series={[["gru", "GRU"], ["previous_lap", "Previous-lap baseline"]]} label="Test MAE by race for the GRU and the previous-lap baseline" />
-      </section>
+      <Card title="Test error by model" provenance="predicted">
+        <ErrorBarChart data={comparisonData} xKey="model" series={[["mae", "MAE"], ["rmse", "RMSE"]]} label="Test-split MAE and RMSE by model" />
+        <div className="tw">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th><th className="n">MAE</th><th className="n">RMSE</th><th className="n">Median |error|</th>
+                <th className="n">R² (delta)</th><th className="n">n</th><th className="n">Val MAE</th>
+              </tr>
+            </thead>
+            <tbody>
+              {models.map((k) => (
+                <tr key={k}>
+                  <td>{metrics.model_labels[k]}</td>
+                  <td className="n">{formatSeconds(metrics.test[k].mae_s)}</td>
+                  <td className="n">{formatSeconds(metrics.test[k].rmse_s)}</td>
+                  <td className="n">{formatSeconds(metrics.test[k].median_abs_error_s)}</td>
+                  <td className="n">{metrics.test[k].r2_delta?.toFixed(3) ?? "—"}</td>
+                  <td className="n">{metrics.test[k].n.toLocaleString()}</td>
+                  <td className="n">{formatSeconds(metrics.validation[k].mae_s)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
-      <div className="two-col">
-        <section className="card">
-          <h2>Data split (event-grouped, chronological)</h2>
+      <Card title="Test MAE by race" provenance="predicted">
+        <ErrorBarChart data={eventData} xKey="event" series={[["gru", "GRU"], ["previous_lap", "Previous-lap baseline"]]} label="Test MAE by race for the GRU and the previous-lap baseline" />
+      </Card>
+
+      <div className="g2">
+        <Card title="Error by compound" provenance="predicted">
+          <div className="tw">
+            <table>
+              <thead><tr><th>Tyre</th><th className="n">Laps</th><th className="n">GRU MAE</th><th className="n">Previous-lap MAE</th></tr></thead>
+              <tbody>
+                {metrics.test_by_compound.map((c) => (
+                  <tr key={c.compound}>
+                    <td><CompoundBadge compound={c.compound} /></td>
+                    <td className="n">{c.n.toLocaleString()}</td>
+                    <td className="n">{formatSeconds(Number(c.gru_mae_s))}</td>
+                    <td className="n">{formatSeconds(Number(c.previous_lap_mae_s))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card title="Limitations and notes">
+          <ul className="notes">{metrics.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+        </Card>
+      </div>
+
+      <div className="g2">
+        <Card title="Data split (event-grouped, chronological)">
           <dl className="split-list">
             {([
               ["Train", metadata.training_events, metrics.n_samples.train],
@@ -163,9 +202,8 @@ export function ModelEvaluationPage() {
               </div>
             ))}
           </dl>
-        </section>
-        <section className="card">
-          <h2>Model details</h2>
+        </Card>
+        <Card title="Model details">
           <ul className="notes">
             <li>Version <code>{metadata.model_version}</code>, trained {new Date(metadata.created_at).toLocaleString()}</li>
             <li>{metadata.model_type} · {metadata.trainable_params.toLocaleString()} parameters · seed {metadata.seed}</li>
@@ -175,38 +213,35 @@ export function ModelEvaluationPage() {
             </li>
             <li>Framework: {Object.entries(metadata.framework).map(([k, v]) => `${k} ${v}`).join(", ")}</li>
           </ul>
-          <h3>Notes</h3>
-          <ul className="notes">{metrics.notes.map((n) => <li key={n}>{n}</li>)}</ul>
-        </section>
+        </Card>
       </div>
 
       <CoverageTable />
 
       {deg && (
-        <section className="card">
-          <h2>Linear degradation model (strategy estimator)</h2>
+        <Card title="Linear degradation model (strategy estimator)" provenance="simulated">
           <p className="muted small">
             Fitted on {deg.n_laps.toLocaleString()} training laps. Fuel-burn trend {formatSeconds(deg.fuel_progress_coef_s, 2)} over
             a full race distance; residual std {formatSeconds(deg.residual_std_s, 2)}. Compound offsets are confounded by circuit
-            and stint mix in this small dataset — treat them with caution.
+            and stint mix — treat them with caution.
           </p>
-          <div className="table-wrap">
+          <div className="tw">
             <table>
-              <thead><tr><th>Compound</th><th>Offset</th><th>Wear per lap</th><th>Laps</th><th>Max tyre age seen</th></tr></thead>
+              <thead><tr><th>Tyre</th><th className="n">Offset</th><th className="n">Wear per lap</th><th className="n">Laps</th><th className="n">Max tyre age seen</th></tr></thead>
               <tbody>
                 {Object.entries(deg.compounds).map(([c, v]) => (
                   <tr key={c}>
-                    <td>{c}</td>
-                    <td>{formatSeconds(v.offset_s, 3)}</td>
-                    <td>{formatSeconds(v.deg_per_lap_s, 4)}</td>
-                    <td>{v.n_laps.toLocaleString()}</td>
-                    <td>{v.max_tyre_life_observed}</td>
+                    <td><CompoundBadge compound={c} /></td>
+                    <td className="n">{formatSeconds(v.offset_s, 3)}</td>
+                    <td className="n">{formatSeconds(v.deg_per_lap_s, 4)}</td>
+                    <td className="n">{v.n_laps.toLocaleString()}</td>
+                    <td className="n">{v.max_tyre_life_observed}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
+        </Card>
       )}
     </div>
   );
