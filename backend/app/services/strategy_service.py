@@ -1,4 +1,5 @@
-"""CompareStrategies use case + strategy-run persistence (SaveStrategyRun / GetStrategyRun)."""
+"""CompareStrategies and OptimiseStrategy use cases + strategy-run persistence
+(SaveStrategyRun / GetStrategyRun)."""
 
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ from app.domain.entities import StrategyEvaluation, StrategyPlan, StrategyRun
 from app.domain.estimation import LapTimeEstimator, SimulationContext
 from app.domain.exceptions import InsufficientDataError, NotFoundError, ValidationError
 from app.domain.strategy_rules import (
+    compound_sequences,
     generate_candidates,
     rank_evaluations,
     split_stints,
@@ -30,6 +32,9 @@ from app.services.race_service import stints_from_laps
 OPENING_WINDOW_LAST_LAP = 11
 MIN_OPENING_LAPS = 3
 DEFAULT_PIT_LOSS_S = 22.0
+# Upper bound on candidate plans per optimiser run (all compound orders x pit laps), to keep it
+# to a few seconds on a laptop CPU.
+MAX_OPTIMISER_PLANS = 30000
 
 
 @dataclass
@@ -46,6 +51,23 @@ class CompareCommand:
     session_name: str
     driver_code: str
     plans: list[PlanSpec]
+    pit_loss_seconds: float = DEFAULT_PIT_LOSS_S
+    min_stint_laps: int = 8
+    candidate_step: int = 1
+    estimator: str = "neural"
+    top_n: int = 5
+    extra_warnings: list[str] = field(default_factory=list)
+
+
+@dataclass
+class OptimiseCommand:
+    """Find the fastest plan: every legal dry compound order x every pit-lap candidate."""
+
+    season: int
+    event_name: str
+    session_name: str
+    driver_code: str
+    stops: list[int] = field(default_factory=lambda: [1, 2])
     pit_loss_seconds: float = DEFAULT_PIT_LOSS_S
     min_stint_laps: int = 8
     candidate_step: int = 1
@@ -90,15 +112,11 @@ class StrategyService:
             track_temp=None if tt.empty else float(tt.median()),
         )
 
-    # -- compare -------------------------------------------------------------------
-    def compare(self, cmd: CompareCommand) -> dict:
-        if not cmd.plans:
-            raise ValidationError("At least one plan is required")
-        if len({p.name for p in cmd.plans}) != len(cmd.plans):
-            raise ValidationError("Plan names must be unique")
+    # -- shared setup --------------------------------------------------------------
+    def _prepare(self, cmd: CompareCommand | OptimiseCommand
+                 ) -> tuple[pd.DataFrame, int, SimulationContext, LapTimeEstimator, list[str]]:
         if not 0 <= cmd.pit_loss_seconds <= 60:
             raise ValidationError("pit_loss_seconds must be between 0 and 60")
-
         session = self._source.get_laps(cmd.season, cmd.event_name, cmd.session_name)
         total_laps = int(session["lap_number"].max())
         laps = self._source.get_laps(cmd.season, cmd.event_name, cmd.session_name, cmd.driver_code)
@@ -112,14 +130,11 @@ class StrategyService:
         if (session["rainfall"] == True).any():  # noqa: E712
             warnings.append("Rain was recorded during this session; dry-compound simulations do not "
                             "model changing conditions.")
-        if ctx.base_compound and ctx.base_compound != cmd.plans[0].compounds[0].upper():
-            warnings.append(f"Base pace was measured on {ctx.base_compound} tyres; plans starting on a "
-                            "different compound rely on the estimator's compound effect.")
+        return laps, total_laps, ctx, estimator, warnings
 
-        plan_results = []
-        for spec in cmd.plans:
-            plan_results.append(self._evaluate_spec(spec, ctx, estimator, cmd, warnings))
-
+    @staticmethod
+    def _rank_plans(plan_results: list[dict]) -> list[dict]:
+        """Rank plan results by their best candidate and drop the internal ``_best`` field."""
         best_per_plan = rank_evaluations([r["_best"] for r in plan_results])
         rank_of = {e.plan.name: e for e in best_per_plan}
         for r in plan_results:
@@ -127,8 +142,113 @@ class StrategyService:
             r["rank"] = best.rank
             r["delta_to_best_seconds"] = _f(best.delta_to_best_seconds)
             del r["_best"]
-        plan_results.sort(key=lambda r: r["rank"])
+        return sorted(plan_results, key=lambda r: r["rank"])
 
+    # -- compare -------------------------------------------------------------------
+    def compare(self, cmd: CompareCommand) -> dict:
+        if not cmd.plans:
+            raise ValidationError("At least one plan is required")
+        if len({p.name for p in cmd.plans}) != len(cmd.plans):
+            raise ValidationError("Plan names must be unique")
+
+        laps, total_laps, ctx, estimator, warnings = self._prepare(cmd)
+        if ctx.base_compound and ctx.base_compound != cmd.plans[0].compounds[0].upper():
+            warnings.append(f"Base pace was measured on {ctx.base_compound} tyres; plans starting on a "
+                            "different compound rely on the estimator's compound effect.")
+
+        plan_results = []
+        for spec in cmd.plans:
+            plan_results.append(self._evaluate_spec(spec, ctx, estimator, cmd, warnings))
+        return self._result(cmd, laps, total_laps, ctx, estimator, self._rank_plans(plan_results), warnings)
+
+    # -- optimise ------------------------------------------------------------------
+    def optimise(self, cmd: OptimiseCommand) -> dict:
+        """Search every legal dry compound order and every pit-lap candidate for the given stop
+        counts, and return the fastest few plans (best pit laps per compound order)."""
+        if not cmd.stops or any(s not in (1, 2) for s in cmd.stops):
+            raise ValidationError("Stops to search must be 1, 2 or both")
+        laps, total_laps, ctx, estimator, warnings = self._prepare(cmd)
+
+        plans: list[StrategyPlan] = []
+        for stops in sorted(set(cmd.stops)):
+            candidates = generate_candidates(stops, total_laps, cmd.min_stint_laps, cmd.candidate_step)
+            for seq in compound_sequences(stops):
+                name = " → ".join(c.title() for c in seq)
+                plans.extend(StrategyPlan(name, seq, c) for c in candidates)
+        if len(plans) > MAX_OPTIMISER_PLANS:
+            raise ValidationError(
+                f"{len(plans)} candidate plans exceed the search limit of {MAX_OPTIMISER_PLANS}",
+                hint="Increase the candidate step or search one stop count at a time.",
+            )
+
+        # One batched estimator call for every candidate of every compound order.
+        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings)
+        by_sequence: dict[str, list[StrategyEvaluation]] = {}
+        for e in evals:
+            by_sequence.setdefault(e.plan.name, []).append(e)
+        plan_results = [self._plan_result(name, "searched", rank_evaluations(group), total_laps, cmd.top_n)
+                        for name, group in by_sequence.items()]
+        ranked = self._rank_plans(plan_results)[: cmd.top_n]
+
+        result = self._result(cmd, laps, total_laps, ctx, estimator, ranked, warnings)
+        result["best_plan_label"] = "Fastest plan found by the search under these assumptions"
+        result["assumptions"].insert(
+            0, f"Searched every dry compound order for {' and '.join(f'{s}-stop' for s in sorted(set(cmd.stops)))} "
+               f"plans with pit laps every {cmd.candidate_step} lap(s); showing the {len(ranked)} fastest orders.")
+        result["search"] = {
+            "stops": sorted(set(cmd.stops)),
+            "compound_orders_evaluated": len(by_sequence),
+            "candidates_evaluated": len(plans),
+            "candidate_step": cmd.candidate_step,
+        }
+        return result
+
+    # -- evaluation and result building --------------------------------------------
+    @staticmethod
+    def _evaluate(plans: list[StrategyPlan], ctx: SimulationContext, estimator: LapTimeEstimator,
+                  pit_loss_seconds: float, warnings: list[str]) -> list[StrategyEvaluation]:
+        est = estimator.estimate(plans, ctx)
+        warnings.extend(est.warnings)
+        evals = []
+        for plan, times in zip(plans, est.lap_times, strict=True):
+            driving, pit, total = total_time(times, plan.stops, pit_loss_seconds)
+            evals.append(StrategyEvaluation(plan, split_stints(plan, ctx.total_laps), list(times),
+                                            est.first_lap, driving, pit, total))
+        return evals
+
+    @staticmethod
+    def _plan_result(name: str, mode: str, ranked: list[StrategyEvaluation], total_laps: int, top_n: int) -> dict:
+        best = ranked[0]
+        compounds = best.plan.compounds
+        return {
+            "name": name,
+            "stops": best.plan.stops,
+            "compounds": list(compounds),
+            "pit_laps": list(best.plan.pit_laps),
+            "pit_laps_mode": mode,
+            "candidates_evaluated": len(ranked),
+            "stints": [{"stint_number": s.stint_number, "compound": s.compound,
+                        "start_lap": s.start_lap, "end_lap": s.end_lap, "laps": s.length}
+                       for s in best.stints],
+            "predicted_driving_time_seconds": _f(best.driving_time_seconds),
+            "total_pit_loss_seconds": _f(best.pit_loss_seconds),
+            "estimated_total_time_seconds": _f(best.total_time_seconds),
+            "first_simulated_lap": best.first_simulated_lap,
+            "lap_times_seconds": [_f(t) for t in best.lap_times],
+            "dry_plan": all(c in DRY_COMPOUNDS for c in compounds),
+            "alternatives": [
+                {"pit_laps": list(e.plan.pit_laps),
+                 "estimated_total_time_seconds": _f(e.total_time_seconds),
+                 "delta_to_plan_best_seconds": _f(e.delta_to_best_seconds)}
+                for e in ranked[1: 1 + top_n]
+            ],
+            "candidate_spread_seconds": _f(ranked[-1].total_time_seconds - best.total_time_seconds),
+            "_best": best,
+        }
+
+    def _result(self, cmd: CompareCommand | OptimiseCommand, laps: pd.DataFrame, total_laps: int,
+                ctx: SimulationContext, estimator: LapTimeEstimator, plan_results: list[dict],
+                warnings: list[str]) -> dict:
         actual_stints = stints_from_laps(laps)
         return {
             "season": cmd.season,
@@ -180,42 +300,9 @@ class StrategyService:
         else:
             candidates = generate_candidates(stops, ctx.total_laps, cmd.min_stint_laps, cmd.candidate_step)
         plans = [StrategyPlan(spec.name, compounds, c) for c in candidates]
-        est = estimator.estimate(plans, ctx)
-        warnings.extend(est.warnings)
-
-        evals = []
-        for plan, times in zip(plans, est.lap_times, strict=True):
-            driving, pit, total = total_time(times, plan.stops, cmd.pit_loss_seconds)
-            evals.append(StrategyEvaluation(plan, split_stints(plan, ctx.total_laps), list(times),
-                                            est.first_lap, driving, pit, total))
-        ranked = rank_evaluations(evals)
-        best = ranked[0]
-        dry = all(c in DRY_COMPOUNDS for c in compounds)
-        return {
-            "name": spec.name,
-            "stops": stops,
-            "compounds": list(compounds),
-            "pit_laps": list(best.plan.pit_laps),
-            "pit_laps_mode": "fixed" if spec.pit_laps is not None else "searched",
-            "candidates_evaluated": len(candidates),
-            "stints": [{"stint_number": s.stint_number, "compound": s.compound,
-                        "start_lap": s.start_lap, "end_lap": s.end_lap, "laps": s.length}
-                       for s in best.stints],
-            "predicted_driving_time_seconds": _f(best.driving_time_seconds),
-            "total_pit_loss_seconds": _f(best.pit_loss_seconds),
-            "estimated_total_time_seconds": _f(best.total_time_seconds),
-            "first_simulated_lap": best.first_simulated_lap,
-            "lap_times_seconds": [_f(t) for t in best.lap_times],
-            "dry_plan": dry,
-            "alternatives": [
-                {"pit_laps": list(e.plan.pit_laps),
-                 "estimated_total_time_seconds": _f(e.total_time_seconds),
-                 "delta_to_plan_best_seconds": _f(e.delta_to_best_seconds)}
-                for e in ranked[1: 1 + cmd.top_n]
-            ],
-            "candidate_spread_seconds": _f(ranked[-1].total_time_seconds - best.total_time_seconds),
-            "_best": best,
-        }
+        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings)
+        mode = "fixed" if spec.pit_laps is not None else "searched"
+        return self._plan_result(spec.name, mode, rank_evaluations(evals), ctx.total_laps, cmd.top_n)
 
     # -- persistence ---------------------------------------------------------------
     def save_run(self, cmd: CompareCommand, request: dict, result: dict, name: str | None) -> StrategyRun:

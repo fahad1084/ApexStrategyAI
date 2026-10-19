@@ -4,11 +4,11 @@ import { ApiError, toApiError } from "../api/client";
 import { api } from "../api/endpoints";
 import { StrategyLapChart } from "../components/Charts";
 import { seriesColor } from "../utils/tokens";
-import { Card, StintTimeline, TyreChip } from "../components/Race";
+import { Card, StintBar, StintTimeline, TyreChip } from "../components/Race";
 import { EmptyState, ErrorState, LoadingState, Note } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
-import type { CompareRequest, EstimatorName, StrategyComparison } from "../types/api";
+import type { CompareRequest, EstimatorName, StrategyComparison, StrategyOptimisation } from "../types/api";
 import { formatDelta, formatRaceTime, formatSeconds } from "../utils/format";
 
 const COMPOUNDS = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"];
@@ -45,7 +45,9 @@ export function StrategyPage() {
 
   const [result, setResult] = useState<StrategyComparison | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
-  const [busy, setBusy] = useState<"compare" | "save" | null>(null);
+  const [busy, setBusy] = useState<"compare" | "save" | "optimise" | null>(null);
+  const [fastest, setFastest] = useState<StrategyOptimisation | null>(null);
+  const [fastestError, setFastestError] = useState<ApiError | null>(null);
   const runs = useApi((s) => api.listRuns(s), []);
   const openedRun = useApi((s) => api.getRun(openRunId!, s), [openRunId], !!openRunId);
 
@@ -101,11 +103,40 @@ export function StrategyPage() {
     }
   }
 
+  // Search every dry compound order and pit lap under the current assumptions. Pit laps are tried at
+  // least every 2 laps: every lap takes ~8x longer with the GRU for practically the same answer.
+  async function findFastest() {
+    if (!race.isComplete || !(pitLoss >= 0 && pitLoss <= 60)) return;
+    setBusy("optimise");
+    setFastestError(null);
+    try {
+      setFastest(
+        await api.optimiseStrategy({
+          season: season!, event_name: event!, session_name: session!, driver_code: driver!,
+          stops: [1, 2], pit_loss_seconds: pitLoss, min_stint_laps: minStint,
+          candidate_step: Math.max(step, 2), estimator,
+        }),
+      );
+    } catch (e) {
+      setFastest(null);
+      setFastestError(toApiError(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  function addFastestToPlans(f: StrategyOptimisation) {
+    const best = f.plans[0];
+    setPlans((ps) => [...ps, { name: uniqueName(best.name, ps), compounds: best.compounds, pitLaps: best.pit_laps.join(", ") }]);
+  }
+
   const updatePlan = (i: number, patch: Partial<PlanDraft>) =>
     setPlans((ps) => ps.map((p, j) => (j === i ? { ...p, ...patch } : p)));
 
   const showingSaved = !!openRunId && result?.run_id === openRunId;
   const blocked = !race.isComplete || !!busy || validation.length > 0;
+  const fastestForThisRace = fastest && fastest.season === season && fastest.event_name === event
+    && fastest.session_name === session && fastest.driver_code === driver?.toUpperCase() ? fastest : null;
 
   return (
     <div className="page enter">
@@ -209,9 +240,14 @@ export function StrategyPage() {
                 <ul className="notes">{validation.map((v) => <li key={v}>{v}</li>)}</ul>
               </div>
             )}
-            <div>
+            <div className="row" style={{ gap: 8 }}>
               <button className="btn btn-primary" disabled={blocked} onClick={() => void run(false)}>
                 {busy === "compare" ? "Simulating…" : "Compare strategies"}
+              </button>
+              <button className="btn" disabled={!race.isComplete || !!busy || !(pitLoss >= 0 && pitLoss <= 60)}
+                onClick={() => void findFastest()}
+                title="Search every dry compound order and pit lap for one- and two-stop plans">
+                {busy === "optimise" ? "Searching…" : "Find fastest plan"}
               </button>
             </div>
             <div className="form-row">
@@ -230,11 +266,17 @@ export function StrategyPage() {
         </div>
 
         <div className="stack">
-          {busy && <LoadingState label="Running simulation — evaluating every candidate pit lap…" />}
+          {busy === "optimise" && <LoadingState label="Searching every compound order and pit lap…" />}
+          {busy && busy !== "optimise" && <LoadingState label="Running simulation — evaluating every candidate pit lap…" />}
+          {fastestError && <ErrorState error={fastestError} title="The search could not run" onRetry={() => void findFastest()} />}
+          {fastestForThisRace && (
+            <FastestPlanCard result={fastestForThisRace} yourBest={result} canAdd={plans.length < 4}
+              onAdd={() => addFastestToPlans(fastestForThisRace)} />
+          )}
           {error && <ErrorState error={error} onRetry={() => void run(false)} />}
           {openedRun.loading && <LoadingState label="Opening saved run…" />}
           {openedRun.error && <ErrorState error={openedRun.error} title="Could not open saved run" />}
-          {!result && !busy && !error && !openedRun.loading && (
+          {!result && !fastestForThisRace && !busy && !error && !openedRun.loading && (
             <EmptyState title="No comparison yet">
               Set up two or more plans and select Compare strategies. The timeline, projected result and lap chart appear here.
             </EmptyState>
@@ -274,6 +316,75 @@ export function StrategyPage() {
         )}
       </Card>
     </div>
+  );
+}
+
+function uniqueName(base: string, plans: PlanDraft[]): string {
+  const taken = new Set(plans.map((p) => p.name));
+  const name = base.slice(0, 40);
+  if (!taken.has(name)) return name;
+  for (let i = 2; ; i++) {
+    const candidate = `${name.slice(0, 35)} (${i})`;
+    if (!taken.has(candidate)) return candidate;
+  }
+}
+
+function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
+  result: StrategyOptimisation;
+  yourBest: StrategyComparison | null;
+  canAdd: boolean;
+  onAdd: () => void;
+}) {
+  const best = result.plans[0];
+  const s = result.search;
+  // Only compare against your plans when they were simulated for the same race and assumptions.
+  const mine = yourBest && yourBest.plans.length > 0 && yourBest.driver_code === result.driver_code
+    && yourBest.event_name === result.event_name && yourBest.season === result.season
+    && yourBest.pit_loss_seconds === result.pit_loss_seconds && yourBest.estimator.name === result.estimator.name
+    ? yourBest.plans[0] : null;
+  const gap = mine ? mine.estimated_total_time_seconds - best.estimated_total_time_seconds : null;
+
+  return (
+    <Card title="Fastest plan found" provenance="simulated"
+      actions={<button type="button" className="btn btn-sm" disabled={!canAdd} onClick={onAdd}
+        title={canAdd ? "Copy this plan into the plan editor" : "Remove a plan first (maximum 4)"}>Add to my plans</button>}>
+      <p>
+        <b>{best.name}</b>, pitting on lap {best.pit_laps.join(" and ")}. Projected race time{" "}
+        <b className="mono">{formatRaceTime(best.estimated_total_time_seconds)}</b>.
+        {mine && gap !== null && (gap > 0.05
+          ? <> That is {formatSeconds(gap, 1)} faster than your best plan ({mine.name}).</>
+          : <> Your {mine.name} already matches it.</>)}
+      </p>
+      <StintBar stints={best.stints} totalLaps={result.total_laps} />
+      <div className="tw">
+        <table>
+          <thead>
+            <tr><th className="n">Rank</th><th>Compound order</th><th>Tyres</th><th className="n">Pit lap(s)</th>
+              <th className="n">Race time</th><th className="n">Gap</th></tr>
+          </thead>
+          <tbody>
+            {result.plans.map((p) => (
+              <tr key={p.name}>
+                <td className="n">{p.rank}</td>
+                <td>{p.name}</td>
+                <td><span className="row" style={{ gap: 4, flexWrap: "nowrap" }}>{p.compounds.map((c, k) => <TyreChip key={k} compound={c} />)}</span></td>
+                <td className="n">{p.pit_laps.join(", ")}</td>
+                <td className="n">{formatRaceTime(p.estimated_total_time_seconds)}</td>
+                <td className="n">{p.rank === 1 ? "fastest" : formatDelta(p.delta_to_best_seconds, 1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">
+        Searched {s.candidates_evaluated.toLocaleString()} {s.stops.join("- and ")}-stop plans across{" "}
+        {s.compound_orders_evaluated} dry compound orders: pit laps every {s.candidate_step} laps, stints of{" "}
+        {result.min_stint_laps}+ laps, {formatSeconds(result.pit_loss_seconds, 1)} pit loss,{" "}
+        {result.estimator.name === "neural" ? "GRU rollout" : "linear degradation model"}. Best under these
+        assumptions, not a guaranteed optimum.
+      </p>
+      {result.warnings.map((w) => <Note key={w}>{w}</Note>)}
+    </Card>
   );
 }
 

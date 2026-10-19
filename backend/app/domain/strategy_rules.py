@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import replace
-from itertools import combinations
+from itertools import combinations, product
 
 from app.data.schema import DRY_COMPOUNDS, KNOWN_COMPOUNDS
 from app.domain.entities import Stint, StrategyEvaluation, StrategyPlan
@@ -30,6 +30,17 @@ def validate_compounds(compounds: Sequence[str], stops: int) -> tuple[str, ...]:
     if all(c in DRY_COMPOUNDS for c in comps) and len(set(comps)) < 2:
         raise ValidationError("Dry-weather plans must use at least two different dry compounds")
     return comps
+
+
+def compound_sequences(stops: int, compounds: Sequence[str] = DRY_COMPOUNDS) -> list[tuple[str, ...]]:
+    """Every legal compound order for a plan with ``stops`` stops (same rules as validate_compounds)."""
+    out = []
+    for seq in product(compounds, repeat=stops + 1):
+        try:
+            out.append(validate_compounds(seq, stops))
+        except ValidationError:
+            continue
+    return out
 
 
 def validate_pit_laps(pit_laps: Sequence[int], total_laps: int, min_stint: int) -> tuple[int, ...]:

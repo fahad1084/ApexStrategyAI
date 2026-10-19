@@ -13,11 +13,13 @@ from app.schemas.common import ErrorResponse
 from app.schemas.strategy import (
     StrategyCompareRequest,
     StrategyComparisonResponse,
+    StrategyOptimiseRequest,
+    StrategyOptimiseResponse,
     StrategyRunDetail,
     StrategyRunList,
     StrategyRunSummary,
 )
-from app.services.strategy_service import CompareCommand, PlanSpec, StrategyService
+from app.services.strategy_service import CompareCommand, OptimiseCommand, PlanSpec, StrategyService
 
 router = APIRouter(tags=["strategies"])
 RunId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
@@ -48,6 +50,20 @@ def compare(req: StrategyCompareRequest,
         run = svc.save_run(cmd, request_dump, result, req.run_name)
         result = {**result, "run_id": run.id}
     return StrategyComparisonResponse(**result)
+
+
+@router.post("/strategies/optimise", response_model=StrategyOptimiseResponse,
+             responses={400: {"model": ErrorResponse}, 404: {"model": ErrorResponse},
+                        422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def optimise(req: StrategyOptimiseRequest,
+             svc: StrategyService = Depends(strategy_service)) -> StrategyOptimiseResponse:
+    cmd = OptimiseCommand(
+        season=req.season, event_name=req.event_name, session_name=req.session_name,
+        driver_code=req.driver_code, stops=list(req.stops), pit_loss_seconds=req.pit_loss_seconds,
+        min_stint_laps=req.min_stint_laps, candidate_step=req.candidate_step,
+        estimator=req.estimator, top_n=req.top_n,
+    )
+    return StrategyOptimiseResponse(**svc.optimise(cmd))
 
 
 @router.get("/strategies", response_model=StrategyRunList)

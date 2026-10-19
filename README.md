@@ -122,6 +122,7 @@ Configuration options: [.env.example](.env.example). No secrets are needed.
 | GET | `/dataset/report` | processed-dataset report (per-season coverage, exclusions, missing values) |
 | POST | `/predictions/lap-time` | GRU prediction + labelled baselines + retrospective actual |
 | POST | `/strategies/compare` | compare plans (`save: true` persists the run) |
+| POST | `/strategies/optimise` | find the fastest plan: searches every dry compound order and pit lap for one- and two-stop plans; returns the fastest orders in the same shape as `/compare` plus the search size |
 | GET | `/strategies` | saved runs (filters: season, event, driver; pagination) |
 | GET | `/strategies/{id}` | reopen a saved run |
 | GET | `/strategies/{id}/export.csv` | CSV export of a saved comparison |
@@ -139,10 +140,10 @@ curl -X POST http://localhost:8000/api/v1/strategies/compare -H "Content-Type: a
 ## 6. Tests and quality checks
 ```bash
 cd backend
-../.venv/Scripts/python -m pytest                     # 95 tests; add -m "not model" to skip the real-model smoke test
+../.venv/Scripts/python -m pytest                     # 99 tests; add -m "not model" to skip the real-model smoke test
 ../.venv/Scripts/ruff check --config pyproject.toml . ../ml
 cd ../frontend
-npm test                                              # Vitest, 21 tests
+npm test                                              # Vitest, 22 tests
 npm run build                                         # type-check + production build
 ```
 No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -150,9 +151,9 @@ No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN
 ### Verification (last run on the development machine, 2026-10-12)
 | Command | Result |
 |---|---|
-| `pytest` (backend, incl. real-model smoke test) | 95 passed |
+| `pytest` (backend, incl. real-model smoke test) | 99 passed |
 | `ruff check` (backend + ml) | all checks passed |
-| `npm test` (frontend) | 21 passed |
+| `npm test` (frontend) | 22 passed |
 | `npm run build` | succeeded |
 | `download_data.py --seasons 2020-2026` | 148/148 races; 3 transient network failures recovered with `--retry-failed`; 0 final failures |
 | `train_model.py` + `evaluate_model.py` + `compare_models.py` | completed; metrics above; all leakage checks passed |

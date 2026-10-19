@@ -5,6 +5,7 @@ import pytest
 from app.domain.entities import StrategyEvaluation, StrategyPlan
 from app.domain.exceptions import ValidationError
 from app.domain.strategy_rules import (
+    compound_sequences,
     generate_candidates,
     per_lap_assignment,
     rank_evaluations,
@@ -97,3 +98,12 @@ def test_rank_tie_prefers_fewer_stops():
     ranked = rank_evaluations([_ev("two", 100.0, (8, 20)), _ev("one", 100.0, (15,))])
     assert ranked[0].plan.name == "one"
     assert rank_evaluations([]) == []
+
+
+def test_compound_sequences_follow_the_dry_compound_rule():
+    one = compound_sequences(1)
+    two = compound_sequences(2)
+    assert len(one) == 6 and len(two) == 24  # 3^2 - 3 and 3^3 - 3 (all-same orders removed)
+    assert ("MEDIUM", "HARD") in one and ("HARD", "HARD") not in one
+    assert ("SOFT", "SOFT", "HARD") in two and ("MEDIUM", "MEDIUM", "MEDIUM") not in two
+    assert all(len(set(seq)) >= 2 for seq in one + two)

@@ -304,7 +304,7 @@ Each data card carries a **provenance badge** so you always know where a number 
 | **Race explorer** (`/races`) | One driver's lap-time chart, tyre stint bar, stint summary and full lap table. Tick *Representative laps only* to hide excluded laps. |
 | **Driver comparison** (`/compare`) | Choose 2–4 driver chips. See lap-time progression, statistics, stints and the pace gap to a reference driver. The selection is kept in the URL, so you can share it. |
 | **Lap-time prediction** (`/predict`) | Choose a target lap; optionally override the tyre compound or age. Select **Predict lap time** to see the GRU prediction, its error against the real lap, the baselines and the 5 input laps. |
-| **Strategy simulator** (`/strategy`) | Set up 2–4 plans (stops, compounds, optional pit laps; leave pit laps blank to search all). Set the pit-loss assumption and estimator. Select **Compare strategies**. **Simulate & save run** stores the result; saved runs can be reopened or exported as CSV. |
+| **Strategy simulator** (`/strategy`) | Set up 2–4 plans (stops, compounds, optional pit laps; leave pit laps blank to search all). Set the pit-loss assumption and estimator. Select **Compare strategies**. **Find fastest plan** searches every dry compound order and pit lap (one- and two-stop) under the same assumptions, shows the 5 fastest, and **Add to my plans** copies the winner into the editor. **Simulate & save run** stores the result; saved runs can be reopened or exported as CSV. |
 | **Model evaluation** (`/model`) | Test-set metrics, predicted-vs-actual scatter, loss curves, error by model, race and compound, data split and dataset coverage. |
 | **About** (`/about`) | Data source, cleaning rules, model and simulator method, limitations. |
 | **Brand** (`/brand`) | Logo, icons and loader reference. |
@@ -315,7 +315,7 @@ Each data card carries a **provenance badge** so you always know where a number 
 2. **Race explorer**: show one driver's stints and the lap chart.
 3. **Driver comparison**: add a second driver and show the pace gap.
 4. **Lap-time prediction**: predict a mid-race lap and compare it with the actual lap and the baselines.
-5. **Strategy simulator**: compare one-stop vs two-stop, then move the pit-loss slider and compare again.
+5. **Strategy simulator**: compare one-stop vs two-stop, then select **Find fastest plan**, add the winner and compare again. Move the pit-loss slider and repeat to see the answer change.
 6. **Model evaluation**: show MAE and RMSE against the baselines on unseen 2026 races.
 
 A fuller script is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
@@ -397,7 +397,7 @@ cd backend
 ../.venv/Scripts/python -m pytest
 ```
 
-This runs 95 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
+This runs 99 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
 integration tests for every API endpoint. One test loads the real model; skip it for a faster run:
 
 ```bash
@@ -421,7 +421,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs 21 Vitest tests (API client, components and driver comparison). `npm run build`
+`npm test` runs 22 Vitest tests (API client, components, driver comparison and the strategy optimiser). `npm run build`
 type-checks and builds.
 
 No test needs internet access. The full test inventory is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -450,6 +450,7 @@ Base URL: `http://localhost:8000/api/v1`. Try every endpoint at <http://localhos
 | GET | `/dataset/report` | Dataset coverage report |
 | POST | `/predictions/lap-time` | GRU prediction + baselines + actual lap |
 | POST | `/strategies/compare` | Compare strategy plans (`"save": true` stores the run) |
+| POST | `/strategies/optimise` | Find the fastest plan: every dry compound order x every pit lap (one- and two-stop) |
 | GET | `/strategies` | List saved runs |
 | GET | `/strategies/{id}` | Reopen a saved run |
 | GET | `/strategies/{id}/export.csv` | Export a saved run as CSV |

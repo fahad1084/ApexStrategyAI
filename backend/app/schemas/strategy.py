@@ -30,6 +30,22 @@ class StrategyCompareRequest(BaseModel):
     run_name: str | None = Field(default=None, max_length=120)
 
 
+class StrategyOptimiseRequest(BaseModel):
+    season: Season
+    event_name: EventName
+    session_name: SessionName = "Race"
+    driver_code: DriverCode
+    stops: list[Literal[1, 2]] = Field(default=[1, 2], min_length=1, max_length=2,
+                                       description="Stop counts to search")
+    pit_loss_seconds: float = Field(default=22.0, ge=0, le=60,
+                                    description="ASSUMPTION: time lost per pit stop (s)")
+    min_stint_laps: int = Field(default=8, ge=7, le=30)
+    candidate_step: int = Field(default=2, ge=1, le=10,
+                                description="Pit laps tried every N laps (1 = every lap, slower)")
+    estimator: Literal["neural", "degradation"] = "neural"
+    top_n: int = Field(default=5, ge=1, le=10, description="How many compound orders to return")
+
+
 class StintPlanOut(BaseModel):
     stint_number: int
     compound: str
@@ -101,6 +117,19 @@ class StrategyComparisonResponse(BaseModel):
     assumptions: list[str]
     warnings: list[str]
     run_id: str | None = None
+
+
+class SearchSummaryOut(BaseModel):
+    stops: list[int]
+    compound_orders_evaluated: int
+    candidates_evaluated: int
+    candidate_step: int
+
+
+class StrategyOptimiseResponse(StrategyComparisonResponse):
+    """Same shape as a comparison (plans = fastest compound orders, best first) plus the search size."""
+
+    search: SearchSummaryOut
 
 
 class StrategyRunSummary(BaseModel):

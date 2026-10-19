@@ -7,11 +7,13 @@ import type {
   Health,
   LapsResponse,
   ModelMetrics,
+  OptimiseRequest,
   PredictionRequest,
   PredictionResponse,
   SeasonsResponse,
   SessionInfo,
   StrategyComparison,
+  StrategyOptimisation,
   StrategyRunDetail,
   StrategyRunList,
   TestPredictions,
@@ -41,6 +43,8 @@ export const api = {
     request<PredictionResponse>("/predictions/lap-time", { method: "POST", body }),
   compareStrategies: (body: CompareRequest) =>
     request<StrategyComparison>("/strategies/compare", { method: "POST", body }),
+  optimiseStrategy: (body: OptimiseRequest) =>
+    request<StrategyOptimisation>("/strategies/optimise", { method: "POST", body }),
   listRuns: (signal?: Sig) => request<StrategyRunList>("/strategies", { query: { limit: 50 }, signal }),
   getRun: (id: string, signal?: Sig) => request<StrategyRunDetail>(`/strategies/${id}`, { signal }),
   runCsvUrl: (id: string) => `${API_BASE_URL.replace(/\/$/, "")}/strategies/${id}/export.csv`,

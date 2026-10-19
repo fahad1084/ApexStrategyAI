@@ -44,7 +44,8 @@ no edits under `backend/`, `ml/` or `data/`, and none to `frontend/src/api`, `fr
 - **Prediction "typical error" and tyre-age curve.** The prediction response has no tyre-age sweep. Showing the
   test MAE would mean fetching metrics on this screen. The result card shows the GRU prediction, its error
   against the actual lap, the context reference and the baselines instead.
-- **Strategy assumption sliders for wear rate and fuel effect, "Find fastest plan", and the gap chart.** The API
+- **Strategy assumption sliders for wear rate and fuel effect, and the gap chart.** ("Find fastest plan" was
+  added later, with its own `POST /strategies/optimise` endpoint.) The API
   has no such inputs, no optimiser endpoint and no cumulative-gap output. The real controls (pit loss, minimum
   stint, candidate step and estimator) are kept.
 - **Model evaluation "error by lap" and the actual-vs-predicted line chart.** There is no per-lap endpoint for the

@@ -222,6 +222,46 @@ def test_metrics_endpoints_serve_artifact_files(client: TestClient):
     assert t["total"] == 2
 
 
+OPTIMISE = {"season": 2023, "event_name": "Bahrain Grand Prix", "driver_code": "VER",
+            "pit_loss_seconds": 22.0, "candidate_step": 3}
+
+
+def test_optimise_searches_every_compound_order(client: TestClient):
+    r = client.post(f"{API}/strategies/optimise", json=OPTIMISE)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    search = body["search"]
+    assert search["stops"] == [1, 2] and search["compound_orders_evaluated"] == 30
+    plans = body["plans"]
+    assert 1 <= len(plans) <= 5
+    assert [p["rank"] for p in plans] == list(range(1, len(plans) + 1))
+    totals = [p["estimated_total_time_seconds"] for p in plans]
+    assert totals == sorted(totals) and plans[0]["delta_to_best_seconds"] == 0
+    assert body["best_plan"] == plans[0]["name"]
+    assert sum(p["candidates_evaluated"] for p in plans) <= search["candidates_evaluated"]
+    for p in plans:
+        assert len(set(p["compounds"])) >= 2  # dry plans use two compounds
+        assert sum(s["laps"] for s in p["stints"]) == body["total_laps"]
+        assert p["pit_laps_mode"] == "searched"
+    assert "Fastest plan found" in body["best_plan_label"]
+
+
+def test_optimise_best_plan_matches_compare(client: TestClient):
+    best = client.post(f"{API}/strategies/optimise", json={**OPTIMISE, "estimator": "degradation"}).json()["plans"][0]
+    # Re-running the winning order through /compare must give the same pit laps and time.
+    req = {**COMPARE, "estimator": "degradation", "candidate_step": 3,
+           "plans": [{"name": "Best", "compounds": best["compounds"]}]}
+    again = client.post(f"{API}/strategies/compare", json=req).json()["plans"][0]
+    assert again["pit_laps"] == best["pit_laps"]
+    assert again["estimated_total_time_seconds"] == best["estimated_total_time_seconds"]
+
+
+def test_optimise_validation_errors(client: TestClient):
+    assert_error(client.post(f"{API}/strategies/optimise", json={**OPTIMISE, "stops": [3]}), 422, "validation_error")
+    assert_error(client.post(f"{API}/strategies/optimise", json={**OPTIMISE, "stops": []}), 422, "validation_error")
+    assert_error(client.post(f"{API}/strategies/optimise", json={**OPTIMISE, "driver_code": "LEC"}), 404, "not_found")
+
+
 def test_cors_allows_only_configured_origin(client: TestClient):
     ok = client.options(f"{API}/health", headers={"Origin": "http://localhost:5173",
                                                   "Access-Control-Request-Method": "GET"})
@@ -234,6 +274,6 @@ def test_cors_allows_only_configured_origin(client: TestClient):
 def test_openapi_lists_versioned_routes(client: TestClient):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ["/health", "/seasons", "/events", "/sessions", "/drivers", "/laps",
-              "/predictions/lap-time", "/strategies/compare", "/strategies",
+              "/predictions/lap-time", "/strategies/compare", "/strategies/optimise", "/strategies",
               "/strategies/{strategy_id}", "/model/metrics", "/drivers/compare"]:
         assert f"{API}{p}" in paths

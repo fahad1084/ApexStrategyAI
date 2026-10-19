@@ -158,6 +158,19 @@ export interface CompareRequest {
   run_name?: string | null;
 }
 
+export interface OptimiseRequest {
+  season: number;
+  event_name: string;
+  session_name: string;
+  driver_code: string;
+  stops: (1 | 2)[];
+  pit_loss_seconds: number;
+  min_stint_laps: number;
+  candidate_step: number;
+  estimator: EstimatorName;
+  top_n?: number;
+}
+
 export interface PlanResult {
   name: string;
   stops: number;
@@ -353,4 +366,14 @@ export interface SeasonCoverage {
 export interface DatasetReport {
   available: boolean;
   report: { total_laps: number; valid_laps: number; duplicates_removed: number; seasons?: SeasonCoverage[] } | null;
+}
+
+/** POST /strategies/optimise: a comparison of the fastest compound orders, plus the search size. */
+export interface StrategyOptimisation extends StrategyComparison {
+  search: {
+    stops: number[];
+    compound_orders_evaluated: number;
+    candidates_evaluated: number;
+    candidate_step: number;
+  };
 }
