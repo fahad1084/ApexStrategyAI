@@ -200,7 +200,9 @@ td.actions { display: flex; gap: 4px; }
 
 /* ── Strategy plans ───────────────────────────────────────────────────── */
 .plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
-  border-left: 3px solid var(--plan, var(--line)); }
+  border-left: 3px solid var(--plan, var(--line)); margin: 0; min-width: 0; }
+details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+details[open] summary { margin-bottom: 6px; }
 .plan-name { display: flex; align-items: center; gap: 8px; }
 .plan-name input { font: 600 15px var(--body); width: 12rem; }
 
