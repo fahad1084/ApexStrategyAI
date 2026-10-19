@@ -47,12 +47,4 @@ export const EXCLUSION_LABELS: Record<string, string> = {
   slow_outlier: "Slow outlier (>107%)",
 };
 
-export const COMPOUND_COLORS: Record<string, string> = {
-  SOFT: "#ff4d5a",
-  MEDIUM: "#ffd23f",
-  HARD: "#e8ecef",
-  INTERMEDIATE: "#3ecf6e",
-  WET: "#3d9bff",
-};
-
 export const DRY_COMPOUNDS = ["SOFT", "MEDIUM", "HARD"];

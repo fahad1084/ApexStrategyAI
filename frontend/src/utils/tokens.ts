@@ -26,14 +26,6 @@ export function seriesColor(slot: number): string {
   return tokenColor(SERIES_TOKENS[slot % SERIES_TOKENS.length]);
 }
 
-export const COMPOUND_TOKENS: Record<string, string> = {
-  SOFT: "--soft",
-  MEDIUM: "--med",
-  HARD: "--hard",
-  INTERMEDIATE: "--inter",
-  WET: "--wet",
-};
-
 export function prefersReducedMotion(): boolean {
   try {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;

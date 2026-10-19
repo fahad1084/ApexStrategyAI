@@ -183,14 +183,3 @@ export function StintTimeline({ rows, totalLaps }: {
     </div>
   );
 }
-
-/** Legacy metric card (kept until every screen uses StatStrip). */
-export function MetricCard({ label, value, sub, tone }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "good" | "warn" }) {
-  return (
-    <div className={`metric-card ${tone ? `tone-${tone}` : ""}`}>
-      <div className="metric-label">{label}</div>
-      <div className="metric-value">{value}</div>
-      {sub && <div className="metric-sub">{sub}</div>}
-    </div>
-  );
-}
