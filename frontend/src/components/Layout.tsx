@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { useApi } from "../hooks/useApi";
+import { useEntrance } from "../hooks/useEntrance";
 import { useRaceSelection } from "../hooks/useRaceSelection";
 import { LogoDefs, LogoMark, Splash, Wordmark } from "./Logo";
 import { RaceSelector } from "./RaceSelector";
@@ -44,6 +45,8 @@ export function Layout() {
   const race = useRaceSelection();
   const landing = pathname === "/welcome";
   const showContext = !NO_CONTEXT.has(pathname);
+  const { season, event, session, driver } = race.selection;
+  const screen = useEntrance<HTMLDivElement>(`${season}|${event}|${session}|${driver}`, pathname);
 
   return (
     <>
@@ -74,9 +77,11 @@ export function Layout() {
               <ErrorState error={race.error} onRetry={race.reload} title="Race data could not be loaded" />
             </div>
           )}
-          <Suspense fallback={<LoadingState label="Loading page…" />}>
-            <Outlet />
-          </Suspense>
+          <div ref={screen}>
+            <Suspense fallback={<LoadingState label="Loading page…" />}>
+              <Outlet />
+            </Suspense>
+          </div>
         </main>
       </div>
       <footer className="footer">
