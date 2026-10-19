@@ -15,6 +15,7 @@ const StrategyPage = lazy(() => import("./pages/StrategyPage").then((m) => ({ de
 const ModelEvaluationPage = lazy(() => import("./pages/ModelEvaluationPage").then((m) => ({ default: m.ModelEvaluationPage })));
 const WelcomePage = lazy(() => import("./pages/WelcomePage").then((m) => ({ default: m.WelcomePage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const BrandPage = lazy(() => import("./pages/BrandPage").then((m) => ({ default: m.BrandPage })));
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
               <Route path="model" element={<ModelEvaluationPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="welcome" element={<WelcomePage />} />
+              <Route path="brand" element={<BrandPage />} />
               <Route path="*" element={<EmptyState title="Page not found"><Link to="/">Back to overview</Link></EmptyState>} />
             </Route>
           </Routes>

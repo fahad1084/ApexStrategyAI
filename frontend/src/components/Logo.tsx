@@ -1,4 +1,5 @@
 /** "Circuit A" logo, loader and lockups — exact geometry from docs/ui-handoff/UI_MIGRATION.md §7. */
+import { useEffect, useState } from "react";
 import { prefersReducedMotion } from "../utils/tokens";
 
 /** Circuit path; starts at the start line. */
@@ -68,6 +69,35 @@ export function CircuitLoader({ size = 48, label, inline = false }: { size?: num
         </circle>
       </svg>
       {label && <span>{label}</span>}
+    </div>
+  );
+}
+
+let splashShown = false;
+
+/** First-load splash: animated logo over the page, fades at 1.7 s, removed at 2.2 s.
+ *  Overlay only (pointer-events: none) so data loading underneath is never delayed; skipped with reduced motion. */
+export function Splash() {
+  const [phase, setPhase] = useState<"in" | "out" | "gone">(() => (splashShown || prefersReducedMotion() ? "gone" : "in"));
+
+  useEffect(() => {
+    if (phase === "gone") return;
+    splashShown = true;
+    const fade = setTimeout(() => setPhase("out"), 1700);
+    const remove = setTimeout(() => setPhase("gone"), 2200);
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(remove);
+    };
+  }, []); // timers run once per page load
+
+  if (phase === "gone") return null;
+  return (
+    <div className={`splash${phase === "out" ? " out" : ""}`} aria-hidden="true">
+      <LogoAnimated size={150} />
+      <div className="lock" style={{ fontSize: 34 }}>
+        <Wordmark />
+      </div>
     </div>
   );
 }

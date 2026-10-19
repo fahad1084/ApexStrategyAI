@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api/endpoints";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
-import { LogoDefs, LogoMark, Wordmark } from "./Logo";
+import { LogoDefs, LogoMark, Splash, Wordmark } from "./Logo";
 import { RaceSelector } from "./RaceSelector";
 import { ErrorState, LoadingState } from "./States";
 
@@ -15,6 +15,7 @@ const NAV = [
   { to: "/strategy", label: "Strategy simulator" },
   { to: "/model", label: "Model evaluation" },
   { to: "/about", label: "About" },
+  { to: "/brand", label: "Brand" },
 ];
 
 // Screens that use the race context selectors; the driver selector is hidden where a page picks drivers itself.
@@ -47,6 +48,7 @@ export function Layout() {
   return (
     <>
       <LogoDefs />
+      <Splash />
       <a className="skip-link" href="#main">Skip to content</a>
       <div className="wrap">
         <header className="top">
