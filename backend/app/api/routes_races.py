@@ -4,17 +4,19 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_container, race_service
+from app.api.deps import get_container, race_service, replay_service
 from app.core.container import Container
 from app.schemas.race import (
     DataSourceOut,
     DriversResponse,
     EventsResponse,
     LapsResponse,
+    ReplayResponse,
     SeasonsResponse,
     SessionsResponse,
 )
 from app.services.race_service import RaceService
+from app.services.replay_service import ReplayService
 
 router = APIRouter(tags=["races"])
 
@@ -57,6 +59,13 @@ def laps(season: SeasonQ, event: EventQ, driver: DriverQ, session: SessionQ = "R
          offset: Annotated[int, Query(ge=0)] = 0,
          svc: RaceService = Depends(race_service)) -> LapsResponse:
     return LapsResponse(**svc.laps(season, event, session, driver, limit=limit, offset=offset))
+
+
+@router.get("/replay", response_model=ReplayResponse,
+            summary="Running order after every lap, rebuilt from cumulative lap times")
+def replay(season: SeasonQ, event: EventQ, session: SessionQ = "Race",
+           svc: ReplayService = Depends(replay_service)) -> ReplayResponse:
+    return ReplayResponse(**svc.replay(season, event, session))
 
 
 @router.get("/dataset/report", summary="Processed-dataset exclusion report (if generated)")

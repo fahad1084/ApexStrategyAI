@@ -73,6 +73,28 @@ class StrategyPlan:
         return len(self.pit_laps)
 
 
+@dataclass(frozen=True)
+class SafetyCar:
+    """A hypothetical safety-car period for the strategy simulator (user scenario, not data).
+
+    Laps ``start_lap`` .. ``end_lap`` run ``lap_time_factor`` x slower, and a pit stop whose in-lap
+    falls in that window costs ``pit_loss_factor`` x the normal pit loss (the field is slow, so less
+    time is lost relative to it).
+    """
+
+    start_lap: int
+    laps: int
+    lap_time_factor: float = 1.4
+    pit_loss_factor: float = 0.5
+
+    @property
+    def end_lap(self) -> int:
+        return self.start_lap + self.laps - 1
+
+    def covers(self, lap: int) -> bool:
+        return self.start_lap <= lap <= self.end_lap
+
+
 @dataclass
 class StrategyEvaluation:
     plan: StrategyPlan
@@ -84,6 +106,7 @@ class StrategyEvaluation:
     total_time_seconds: float
     delta_to_best_seconds: float = 0.0
     rank: int = 0
+    stops_under_safety_car: int = 0
 
 
 @dataclass

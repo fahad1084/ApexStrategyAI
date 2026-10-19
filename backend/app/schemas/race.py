@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel
 
 
@@ -103,3 +105,43 @@ class LapsResponse(BaseModel):
     laps: list[LapOut]
     stints: list[StintOut]
     summary: LapSummaryOut
+
+
+class ReplayCarOut(BaseModel):
+    driver_code: str
+    position: int
+    cumulative_seconds: float
+    gap_to_leader_seconds: float
+    interval_seconds: float | None
+    lap_time_seconds: float | None
+    lap_time_estimated: bool
+    compound: str | None
+    tyre_life: float | None
+    pit_in: bool
+    pit_out: bool
+
+
+class ReplayLapOut(BaseModel):
+    lap: int
+    track_state: Literal["green", "yellow", "vsc", "sc", "red"]
+    leader_lap_time_seconds: float
+    order: list[ReplayCarOut]
+
+
+class ReplayDriverOut(BaseModel):
+    driver_code: str
+    team: str | None
+    laps_completed: int
+    status: Literal["finished", "retired"]
+    estimated_laps: list[int]
+
+
+class ReplayResponse(BaseModel):
+    season: int
+    event_name: str
+    session_name: str
+    total_laps: int
+    drivers: list[ReplayDriverOut]
+    laps: list[ReplayLapOut]
+    estimated_lap_times: int
+    notes: list[str]

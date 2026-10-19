@@ -8,7 +8,7 @@ import { Card, StintBar, StintTimeline, TyreChip } from "../components/Race";
 import { EmptyState, ErrorState, LoadingState, Note } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
-import type { CompareRequest, EstimatorName, StrategyComparison, StrategyOptimisation } from "../types/api";
+import type { CompareRequest, EstimatorName, SafetyCarInput, SafetyCarResult, StrategyComparison, StrategyOptimisation } from "../types/api";
 import { formatDelta, formatRaceTime, formatSeconds } from "../utils/format";
 
 const COMPOUNDS = ["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"];
@@ -42,6 +42,10 @@ export function StrategyPage() {
   const [step, setStep] = useState(1);
   const [estimator, setEstimator] = useState<EstimatorName>("neural");
   const [runName, setRunName] = useState("");
+  const [scOn, setScOn] = useState(false);
+  const [scStart, setScStart] = useState(20);
+  const [scLaps, setScLaps] = useState(4);
+  const [scPitFactor, setScPitFactor] = useState(0.5);
 
   const [result, setResult] = useState<StrategyComparison | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
@@ -60,6 +64,12 @@ export function StrategyPage() {
       setMinStint(r.min_stint_laps);
       setStep(r.candidate_step);
       setEstimator(r.estimator);
+      setScOn(!!r.safety_car);
+      if (r.safety_car) {
+        setScStart(r.safety_car.start_lap);
+        setScLaps(r.safety_car.laps);
+        setScPitFactor(r.safety_car.pit_loss_factor ?? 0.5);
+      }
     }
   }, [openedRun.data]);
 
@@ -73,12 +83,22 @@ export function StrategyPage() {
   });
   if (new Set(plans.map((p) => p.name)).size !== plans.length) validation.push("Plan names must be unique.");
   if (!(pitLoss >= 0 && pitLoss <= 60)) validation.push("Pit loss must be between 0 and 60 s.");
+  const totalLaps = race.sessionInfo?.total_laps ?? null;
+  const scErrors: string[] = [];
+  if (scOn) {
+    if (!(Number.isInteger(scLaps) && scLaps >= 1 && scLaps <= 15)) scErrors.push("Safety car must last 1–15 laps.");
+    if (!(Number.isInteger(scStart) && scStart >= 2)) scErrors.push("Safety car can start on lap 2 at the earliest.");
+    else if (totalLaps !== null && scStart + scLaps - 1 > totalLaps)
+      scErrors.push(`Safety car must end by the last lap (${totalLaps}).`);
+  }
+  validation.push(...scErrors);
+  const safetyCar: SafetyCarInput | null = scOn ? { start_lap: scStart, laps: scLaps, pit_loss_factor: scPitFactor } : null;
 
   function buildRequest(save: boolean): CompareRequest {
     return {
       season: season!, event_name: event!, session_name: session!, driver_code: driver!,
       plans: plans.map((p) => ({ name: p.name.trim(), compounds: p.compounds, pit_laps: parsePitLaps(p.pitLaps) })),
-      pit_loss_seconds: pitLoss, min_stint_laps: minStint, candidate_step: step, estimator,
+      pit_loss_seconds: pitLoss, min_stint_laps: minStint, candidate_step: step, estimator, safety_car: safetyCar,
       save, run_name: save && runName.trim() ? runName.trim() : null,
     };
   }
@@ -106,7 +126,7 @@ export function StrategyPage() {
   // Search every dry compound order and pit lap under the current assumptions. Pit laps are tried at
   // least every 2 laps: every lap takes ~8x longer with the GRU for practically the same answer.
   async function findFastest() {
-    if (!race.isComplete || !(pitLoss >= 0 && pitLoss <= 60)) return;
+    if (!race.isComplete || !(pitLoss >= 0 && pitLoss <= 60) || scErrors.length) return;
     setBusy("optimise");
     setFastestError(null);
     try {
@@ -114,7 +134,7 @@ export function StrategyPage() {
         await api.optimiseStrategy({
           season: season!, event_name: event!, session_name: session!, driver_code: driver!,
           stops: [1, 2], pit_loss_seconds: pitLoss, min_stint_laps: minStint,
-          candidate_step: Math.max(step, 2), estimator,
+          candidate_step: Math.max(step, 2), estimator, safety_car: safetyCar,
         }),
       );
     } catch (e) {
@@ -234,6 +254,44 @@ export function StrategyPage() {
                 </select>
               </label>
             </div>
+            <fieldset className="bare sc-box">
+              <legend className="sr-only">Safety-car scenario</legend>
+              <label className="check">
+                <input type="checkbox" checked={scOn} onChange={(e) => {
+                  setScOn(e.target.checked);
+                  if (e.target.checked && totalLaps) setScStart((v) => Math.min(Math.max(v, 2), totalLaps - scLaps + 1));
+                }} />
+                <span>Add a safety-car period <em className="tag">scenario</em></span>
+              </label>
+              {scOn && (
+                <>
+                  <div className="form-row">
+                    <label>
+                      <span>Starts on lap</span>
+                      <input type="number" min={2} max={totalLaps ?? undefined} value={scStart}
+                        onChange={(e) => setScStart(Number(e.target.value))} aria-invalid={scErrors.length > 0} />
+                    </label>
+                    <label>
+                      <span>Lasts (laps)</span>
+                      <input type="number" min={1} max={15} value={scLaps}
+                        onChange={(e) => setScLaps(Number(e.target.value))} aria-invalid={scErrors.length > 0} />
+                    </label>
+                  </div>
+                  <label>
+                    <span className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+                      <span className="lbl">Pit loss under the safety car <em className="tag">assumption</em></span>
+                      <span className="mono">{Math.round(scPitFactor * 100)}% · {(pitLoss * scPitFactor).toFixed(1)} s</span>
+                    </span>
+                    <input type="range" min={0.2} max={1} step={0.05} value={scPitFactor}
+                      onChange={(e) => setScPitFactor(Number(e.target.value))} />
+                    <small className="muted">
+                      Laps {scStart}–{scStart + scLaps - 1} run 40% slower for everyone; a stop whose in-lap falls in that
+                      window loses less time because the field is slow.
+                    </small>
+                  </label>
+                </>
+              )}
+            </fieldset>
             {validation.length > 0 && (
               <div className="err" role="alert">
                 <b>Check the plans.</b>
@@ -244,7 +302,7 @@ export function StrategyPage() {
               <button className="btn btn-primary" disabled={blocked} onClick={() => void run(false)}>
                 {busy === "compare" ? "Simulating…" : "Compare strategies"}
               </button>
-              <button className="btn" disabled={!race.isComplete || !!busy || !(pitLoss >= 0 && pitLoss <= 60)}
+              <button className="btn" disabled={!race.isComplete || !!busy || !(pitLoss >= 0 && pitLoss <= 60) || scErrors.length > 0}
                 onClick={() => void findFastest()}
                 title="Search every dry compound order and pit lap for one- and two-stop plans">
                 {busy === "optimise" ? "Searching…" : "Find fastest plan"}
@@ -260,7 +318,9 @@ export function StrategyPage() {
               </button>
             </div>
             <p className="muted small">
-              Not modelled: safety cars, traffic, weather and tyre warm-up. Every lap is run in clear air.
+              {scOn
+                ? "The safety car is a what-if scenario. Not modelled: traffic, weather, tyre warm-up and how the field bunches up."
+                : "Not modelled: safety cars (unless you add one above), traffic, weather and tyre warm-up. Every lap is run in clear air."}
             </p>
           </Card>
         </div>
@@ -329,6 +389,25 @@ function uniqueName(base: string, plans: PlanDraft[]): string {
   }
 }
 
+function sameSafetyCar(a?: SafetyCarResult | null, b?: SafetyCarResult | null): boolean {
+  if (!a || !b) return !a && !b;
+  return a.start_lap === b.start_lap && a.laps === b.laps && a.pit_loss_factor === b.pit_loss_factor
+    && a.lap_time_factor === b.lap_time_factor;
+}
+
+/** Hatched band marking the safety-car laps on the same lap scale as the stint bars. */
+function SafetyCarBand({ sc, totalLaps, label = true }: { sc: SafetyCarResult; totalLaps: number; label?: boolean }) {
+  return (
+    <div className="scrow">
+      {label && <span className="lbl">Safety car</span>}
+      <div className="scband" role="img" aria-label={`Safety car on laps ${sc.start_lap} to ${sc.end_lap}`}>
+        <i style={{ left: `${((sc.start_lap - 1) / totalLaps) * 100}%`, width: `${(sc.laps / totalLaps) * 100}%` }}
+          title={`Safety car, laps ${sc.start_lap}–${sc.end_lap}`} />
+      </div>
+    </div>
+  );
+}
+
 function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
   result: StrategyOptimisation;
   yourBest: StrategyComparison | null;
@@ -341,6 +420,7 @@ function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
   const mine = yourBest && yourBest.plans.length > 0 && yourBest.driver_code === result.driver_code
     && yourBest.event_name === result.event_name && yourBest.season === result.season
     && yourBest.pit_loss_seconds === result.pit_loss_seconds && yourBest.estimator.name === result.estimator.name
+    && sameSafetyCar(yourBest.safety_car, result.safety_car)
     ? yourBest.plans[0] : null;
   const gap = mine ? mine.estimated_total_time_seconds - best.estimated_total_time_seconds : null;
 
@@ -356,6 +436,7 @@ function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
           : <> Your {mine.name} already matches it.</>)}
       </p>
       <StintBar stints={best.stints} totalLaps={result.total_laps} />
+      {result.safety_car && <SafetyCarBand sc={result.safety_car} totalLaps={result.total_laps} />}
       <div className="tw">
         <table>
           <thead>
@@ -380,7 +461,8 @@ function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
         Searched {s.candidates_evaluated.toLocaleString()} {s.stops.join("- and ")}-stop plans across{" "}
         {s.compound_orders_evaluated} dry compound orders: pit laps every {s.candidate_step} laps, stints of{" "}
         {result.min_stint_laps}+ laps, {formatSeconds(result.pit_loss_seconds, 1)} pit loss,{" "}
-        {result.estimator.name === "neural" ? "GRU rollout" : "linear degradation model"}. Best under these
+        {result.estimator.name === "neural" ? "GRU rollout" : "linear degradation model"}
+        {result.safety_car && `, safety car on laps ${result.safety_car.start_lap}–${result.safety_car.end_lap}`}. Best under these
         assumptions, not a guaranteed optimum.
       </p>
       {result.warnings.map((w) => <Note key={w}>{w}</Note>)}
@@ -390,6 +472,9 @@ function FastestPlanCard({ result, yourBest, canAdd, onAdd }: {
 
 function ComparisonView({ result, saved }: { result: StrategyComparison; saved: boolean }) {
   const best = result.plans[0];
+  const sc = result.safety_car ?? null;
+  const scSaving = sc ? result.pit_loss_seconds - sc.pit_loss_under_safety_car_seconds : 0;
+  const pittedUnderSc = sc ? result.plans.filter((p) => (p.stops_under_safety_car ?? 0) > 0) : [];
 
   // Flash the verdict only when the fastest plan changes, not on every new result.
   const prevBest = useRef(best?.name);
@@ -414,6 +499,7 @@ function ComparisonView({ result, saved }: { result: StrategyComparison; saved: 
             { key: "__actual", label: "Actual", stints: result.historical_reference.stints, note: result.historical_reference.label },
           ]}
         />
+        {result.safety_car && <SafetyCarBand sc={result.safety_car} totalLaps={result.total_laps} />}
         <p className="muted small">Bottom row: {result.historical_reference.label}.</p>
       </Card>
 
@@ -433,7 +519,7 @@ function ComparisonView({ result, saved }: { result: StrategyComparison; saved: 
             <thead>
               <tr>
                 <th className="n">Rank</th><th>Plan</th><th>Tyres</th><th className="n">Pit lap(s)</th><th className="n">Driving time</th>
-                <th className="n">Pit loss</th><th className="n">Estimated total</th><th className="n">Δ to best</th><th className="n">Candidates</th>
+                <th className="n">Pit loss</th><th className="n">Estimated total</th><th className="n">Δ to best</th>{sc && <th className="n">Stops under SC</th>}<th className="n">Candidates</th>
               </tr>
             </thead>
             <tbody>
@@ -447,6 +533,7 @@ function ComparisonView({ result, saved }: { result: StrategyComparison; saved: 
                   <td className="n">{formatSeconds(p.total_pit_loss_seconds, 1)}</td>
                   <td className="n"><strong>{formatRaceTime(p.estimated_total_time_seconds)}</strong></td>
                   <td className="n">{formatDelta(p.delta_to_best_seconds, 1)}</td>
+                  {sc && <td className="n">{p.stops_under_safety_car ?? 0}</td>}
                   <td className="n">{p.candidates_evaluated}</td>
                 </tr>
               ))}
@@ -456,6 +543,14 @@ function ComparisonView({ result, saved }: { result: StrategyComparison; saved: 
         <p className="muted small">
           Times cover laps {best.first_simulated_lap}–{result.total_laps} (h:mm:ss.sss). Estimator: {result.estimator.description}
         </p>
+        {sc && (
+          <Note>
+            <b>Safety car, laps {sc.start_lap}–{sc.end_lap}.</b>{" "}
+            {pittedUnderSc.length
+              ? pittedUnderSc.map((p) => `${p.name} pits under it and saves ${formatSeconds(scSaving * (p.stops_under_safety_car ?? 0), 1)}.`).join(" ")
+              : "No plan pits in that window, so none gets the cheaper stop."}
+          </Note>
+        )}
         {result.warnings.map((w) => <Note key={w}>{w}</Note>)}
       </Card>
 

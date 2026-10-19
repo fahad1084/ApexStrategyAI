@@ -12,6 +12,7 @@ const NAV = [
   { to: "/", label: "Overview", end: true },
   { to: "/races", label: "Race explorer" },
   { to: "/compare", label: "Driver comparison" },
+  { to: "/replay", label: "Race replay" },
   { to: "/predict", label: "Lap-time prediction" },
   { to: "/strategy", label: "Strategy simulator" },
   { to: "/model", label: "Model evaluation" },

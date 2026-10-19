@@ -2,17 +2,19 @@ from __future__ import annotations
 
 import pytest
 
-from app.domain.entities import StrategyEvaluation, StrategyPlan
+from app.domain.entities import SafetyCar, StrategyEvaluation, StrategyPlan
 from app.domain.exceptions import ValidationError
 from app.domain.strategy_rules import (
     compound_sequences,
     generate_candidates,
     per_lap_assignment,
+    plan_time,
     rank_evaluations,
     split_stints,
     total_time,
     validate_compounds,
     validate_pit_laps,
+    validate_safety_car,
 )
 
 
@@ -107,3 +109,31 @@ def test_compound_sequences_follow_the_dry_compound_rule():
     assert ("MEDIUM", "HARD") in one and ("HARD", "HARD") not in one
     assert ("SOFT", "SOFT", "HARD") in two and ("MEDIUM", "MEDIUM", "MEDIUM") not in two
     assert all(len(set(seq)) >= 2 for seq in one + two)
+
+
+def test_plan_time_without_safety_car_matches_total_time():
+    plan = StrategyPlan("A", ("MEDIUM", "HARD"), (20,))
+    times = [90.0] * 49  # laps 2..50
+    _, driving, pit, total, under = plan_time(times, 2, plan, 22.0)
+    assert (driving, pit, total) == total_time(times, 1, 22.0) and under == 0
+
+
+def test_safety_car_slows_its_laps_and_discounts_stops_inside_it():
+    sc = SafetyCar(start_lap=18, laps=4, lap_time_factor=1.5, pit_loss_factor=0.5)  # laps 18-21
+    inside = StrategyPlan("in", ("MEDIUM", "HARD"), (20,))
+    outside = StrategyPlan("out", ("MEDIUM", "HARD"), (30,))
+    times = [90.0] * 49
+    t_in, driving_in, pit_in, total_in, under_in = plan_time(times, 2, inside, 22.0, sc)
+    _, _, pit_out, total_out, under_out = plan_time(times, 2, outside, 22.0, sc)
+    assert t_in[16] == 135.0 and t_in[15] == 90.0 and t_in[20] == 90.0  # lap 18 slowed, 17 and 22 not
+    assert driving_in == 90.0 * 45 + 135.0 * 4
+    assert (under_in, pit_in) == (1, 11.0) and (under_out, pit_out) == (0, 22.0)
+    assert total_out - total_in == 11.0  # pitting under the safety car saves half the pit loss
+
+
+def test_safety_car_validation():
+    assert validate_safety_car(SafetyCar(2, 3), 50).end_lap == 4
+    for bad in (SafetyCar(1, 3), SafetyCar(48, 5), SafetyCar(10, 0), SafetyCar(10, 16),
+                SafetyCar(10, 3, lap_time_factor=0.9), SafetyCar(10, 3, pit_loss_factor=1.5)):
+        with pytest.raises(ValidationError):
+            validate_safety_car(bad, 50)

@@ -15,6 +15,17 @@ class PlanSpecIn(BaseModel):
     pit_laps: list[int] | None = Field(default=None, description="Omit to search all candidate laps")
 
 
+class SafetyCarIn(BaseModel):
+    """Hypothetical safety-car period (a what-if scenario, not historical data)."""
+
+    start_lap: int = Field(ge=2, le=200, description="First lap run behind the safety car")
+    laps: int = Field(ge=1, le=15, description="Number of safety-car laps")
+    lap_time_factor: float = Field(default=1.4, ge=1.0, le=2.0,
+                                   description="ASSUMPTION: safety-car laps are this many times slower")
+    pit_loss_factor: float = Field(default=0.5, ge=0.0, le=1.0,
+                                   description="ASSUMPTION: share of normal pit loss for a stop under the safety car")
+
+
 class StrategyCompareRequest(BaseModel):
     season: Season
     event_name: EventName
@@ -26,6 +37,7 @@ class StrategyCompareRequest(BaseModel):
     min_stint_laps: int = Field(default=8, ge=7, le=30)
     candidate_step: int = Field(default=1, ge=1, le=10)
     estimator: Literal["neural", "degradation"] = "neural"
+    safety_car: SafetyCarIn | None = None
     save: bool = False
     run_name: str | None = Field(default=None, max_length=120)
 
@@ -44,6 +56,7 @@ class StrategyOptimiseRequest(BaseModel):
                                 description="Pit laps tried every N laps (1 = every lap, slower)")
     estimator: Literal["neural", "degradation"] = "neural"
     top_n: int = Field(default=5, ge=1, le=10, description="How many compound orders to return")
+    safety_car: SafetyCarIn | None = None
 
 
 class StintPlanOut(BaseModel):
@@ -78,6 +91,7 @@ class PlanResultOut(BaseModel):
     candidate_spread_seconds: float
     rank: int
     delta_to_best_seconds: float
+    stops_under_safety_car: int = 0
 
 
 class EstimatorOut(BaseModel):
@@ -100,6 +114,15 @@ class HistoricalReferenceOut(BaseModel):
     pit_laps: list[int]
 
 
+class SafetyCarOut(BaseModel):
+    start_lap: int
+    end_lap: int
+    laps: int
+    lap_time_factor: float
+    pit_loss_factor: float
+    pit_loss_under_safety_car_seconds: float
+
+
 class StrategyComparisonResponse(BaseModel):
     season: int
     event_name: str
@@ -111,6 +134,7 @@ class StrategyComparisonResponse(BaseModel):
     min_stint_laps: int
     base_pace: BasePaceOut
     plans: list[PlanResultOut]
+    safety_car: SafetyCarOut | None = None  # None for runs without a scenario (and older saved runs)
     best_plan: str
     best_plan_label: str
     historical_reference: HistoricalReferenceOut

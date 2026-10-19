@@ -8,9 +8,10 @@ from fastapi import APIRouter, Depends, Path, Query
 from fastapi.responses import Response
 
 from app.api.deps import strategy_service
-from app.domain.entities import StrategyRun
+from app.domain.entities import SafetyCar, StrategyRun
 from app.schemas.common import ErrorResponse
 from app.schemas.strategy import (
+    SafetyCarIn,
     StrategyCompareRequest,
     StrategyComparisonResponse,
     StrategyOptimiseRequest,
@@ -23,6 +24,10 @@ from app.services.strategy_service import CompareCommand, OptimiseCommand, PlanS
 
 router = APIRouter(tags=["strategies"])
 RunId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
+
+
+def _safety_car(sc: SafetyCarIn | None) -> SafetyCar | None:
+    return None if sc is None else SafetyCar(sc.start_lap, sc.laps, sc.lap_time_factor, sc.pit_loss_factor)
 
 
 def _summary(run: StrategyRun) -> dict:
@@ -42,7 +47,7 @@ def compare(req: StrategyCompareRequest,
         driver_code=req.driver_code,
         plans=[PlanSpec(p.name, p.compounds, p.pit_laps) for p in req.plans],
         pit_loss_seconds=req.pit_loss_seconds, min_stint_laps=req.min_stint_laps,
-        candidate_step=req.candidate_step, estimator=req.estimator,
+        candidate_step=req.candidate_step, estimator=req.estimator, safety_car=_safety_car(req.safety_car),
     )
     result = svc.compare(cmd)
     if req.save:
@@ -61,7 +66,7 @@ def optimise(req: StrategyOptimiseRequest,
         season=req.season, event_name=req.event_name, session_name=req.session_name,
         driver_code=req.driver_code, stops=list(req.stops), pit_loss_seconds=req.pit_loss_seconds,
         min_stint_laps=req.min_stint_laps, candidate_step=req.candidate_step,
-        estimator=req.estimator, top_n=req.top_n,
+        estimator=req.estimator, top_n=req.top_n, safety_car=_safety_car(req.safety_car),
     )
     return StrategyOptimiseResponse(**svc.optimise(cmd))
 

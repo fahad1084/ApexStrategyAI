@@ -56,7 +56,9 @@ no edits under `backend/`, `ml/` or `data/`, and none to `frontend/src/api`, `fr
 
 ## Prototype screens left out (need backend work)
 
-- **Race replay:** needs position or timing-gap data per lap and circuit geometry.
+- **Race replay:** added later (`GET /replay`, Race replay tab). The running order is rebuilt from cumulative lap
+  times and the track is a labelled schematic, since the dataset has no position or circuit data. The prototype's
+  safety-car scenario was added to the Strategy screen at the same time.
 - **Architecture** (health card, endpoint contract, diagrams): the health status is already shown as the top-bar
   pill and on Overview. The diagrams live in `docs/uml/` and the ADRs.
 - **Design notes:** team documentation, not a product screen (section 9).

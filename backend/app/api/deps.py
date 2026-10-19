@@ -7,6 +7,7 @@ from app.services.comparison_service import ComparisonService
 from app.services.metrics_service import MetricsService
 from app.services.prediction_service import PredictionService
 from app.services.race_service import RaceService
+from app.services.replay_service import ReplayService
 from app.services.strategy_service import StrategyService
 
 
@@ -32,3 +33,7 @@ def metrics_service(request: Request) -> MetricsService:
 
 def comparison_service(request: Request) -> ComparisonService:
     return get_container(request).comparison_service
+
+
+def replay_service(request: Request) -> ReplayService:
+    return get_container(request).replay_service

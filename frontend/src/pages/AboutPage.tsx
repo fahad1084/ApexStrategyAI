@@ -51,11 +51,25 @@ export function AboutPage() {
           assumption per stop and ranks plans by projected total time. Base pace is taken from the driver's opening laps
           in the historical race (retrospective analysis); later actual lap times are never used.
         </p>
+        <p>
+          An optional safety-car scenario is a what-if, not data: the chosen laps run 40% slower for every plan, and a
+          stop whose in-lap falls in the window costs only a share of the normal pit loss. Search mode
+          (&ldquo;Find fastest plan&rdquo;) tries every dry compound order and pit lap under the same assumptions.
+        </p>
+      </Card>
+
+      <Card title="Race replay">
+        <p>
+          The dataset has lap times but no position or GPS data, so the replay rebuilds the running order after each lap
+          from every driver&rsquo;s cumulative race time, the way a lap chart is drawn. Missing lap times (about 1.8%) are
+          filled with the field&rsquo;s median for that lap and marked. The track view is a schematic, not the real
+          circuit layout.
+        </p>
       </Card>
 
       <Card title="Limitations">
         <ul className="notes">
-          <li>Safety cars, traffic, overtaking, weather changes, damage and team orders are not modelled.</li>
+          <li>Traffic, overtaking, weather changes, damage and team orders are not modelled; a safety car is only an optional what-if scenario.</li>
           <li>Tyre compound effects are estimated from a small dataset and are confounded by circuit and stint choice.</li>
           <li>The autoregressive rollout can drift over many laps; large per-lap jumps are clamped and reported.</li>
           <li>“Best plan” means best among the simulated candidates under these assumptions — never truly optimal.</li>

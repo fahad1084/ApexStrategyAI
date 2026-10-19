@@ -209,6 +209,37 @@ fieldset.bare > legend { padding: 0; margin-bottom: 8px; }
 /* ── Strategy plans ───────────────────────────────────────────────────── */
 .plan { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
   border-left: 3px solid var(--plan, var(--line)); margin: 0; min-width: 0; }
+.sc-box { border-top: 1px solid var(--line); padding-top: 12px; }
+.scrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; }
+.scband { position: relative; height: 12px; }
+.scband i { position: absolute; top: 0; height: 100%; border: 1px solid var(--sim); border-radius: 3px;
+  background: repeating-linear-gradient(135deg, var(--sim) 0 3px, transparent 3px 6px); }
+/* ── Race replay ──────────────────────────────────────────────────────── */
+.replay-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--gap); align-items: start; }
+@media (max-width: 900px) { .replay-grid { grid-template-columns: minmax(0, 1fr); } }
+.track { width: 100%; height: auto; display: block; }
+.track-line { fill: none; stroke: var(--line); stroke-width: 14; }
+.track-start { stroke: var(--ink); stroke-width: 3; }
+.track .car circle { fill: var(--ink2); stroke: var(--bg); stroke-width: 1.5; }
+.track .car.top circle { fill: var(--accent2); }
+.track .car.me circle { fill: var(--pred); }
+.track .car text { font: 600 10px var(--mono); fill: var(--ink); text-anchor: middle; }
+.replay-controls { gap: 10px 14px; }
+.pit-tag { margin-left: 6px; }
+.pill.state-green { color: var(--good); } .pill.state-yellow { color: var(--med); }
+.pill.state-vsc, .pill.state-sc { color: var(--sim); } .pill.state-red { color: var(--bad); }
+.statebar { position: relative; height: 10px; margin-left: 74px; }
+.statebar i { position: absolute; top: 0; height: 100%; }
+.statebar .state-yellow { background: var(--med); opacity: .55; }
+.statebar .state-vsc { background: repeating-linear-gradient(135deg, var(--sim) 0 2px, transparent 2px 5px); }
+.statebar .state-sc { background: var(--sim); }
+.statebar .state-red { background: var(--bad); }
+.replay-stints { position: relative; display: flex; flex-direction: column; gap: 6px; }
+.replay-stints .sbar { height: 18px; }
+.replay-stints .sbar > div { font-size: 10px; padding-inline: 4px; }
+.replay-stints .tl-label.me { color: var(--pred); }
+.replay-stints::after { content: ""; position: absolute; top: 0; bottom: 18px; width: 2px; background: var(--accent);
+  left: calc(74px + (100% - 74px) * var(--cursor, 0)); pointer-events: none; }
 details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
 details[open] summary { margin-bottom: 6px; }
 .plan-name { display: flex; align-items: center; gap: 8px; }

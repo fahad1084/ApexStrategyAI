@@ -144,6 +144,14 @@ export interface PlanSpec {
 
 export type EstimatorName = "neural" | "degradation";
 
+/** Hypothetical safety-car period for the simulator (a what-if scenario, not data). */
+export interface SafetyCarInput {
+  start_lap: number;
+  laps: number;
+  lap_time_factor?: number;
+  pit_loss_factor?: number;
+}
+
 export interface CompareRequest {
   season: number;
   event_name: string;
@@ -154,6 +162,7 @@ export interface CompareRequest {
   min_stint_laps: number;
   candidate_step: number;
   estimator: EstimatorName;
+  safety_car?: SafetyCarInput | null;
   save?: boolean;
   run_name?: string | null;
 }
@@ -169,6 +178,7 @@ export interface OptimiseRequest {
   candidate_step: number;
   estimator: EstimatorName;
   top_n?: number;
+  safety_car?: SafetyCarInput | null;
 }
 
 export interface PlanResult {
@@ -189,6 +199,17 @@ export interface PlanResult {
   candidate_spread_seconds: number;
   rank: number;
   delta_to_best_seconds: number;
+  /** Stops whose in-lap falls in the safety-car window (0 without a scenario). */
+  stops_under_safety_car?: number;
+}
+
+export interface SafetyCarResult {
+  start_lap: number;
+  end_lap: number;
+  laps: number;
+  lap_time_factor: number;
+  pit_loss_factor: number;
+  pit_loss_under_safety_car_seconds: number;
 }
 
 export interface StrategyComparison {
@@ -209,6 +230,8 @@ export interface StrategyComparison {
     note: string;
   };
   plans: PlanResult[];
+  /** null/absent when no safety-car scenario was simulated (and for older saved runs). */
+  safety_car?: SafetyCarResult | null;
   best_plan: string;
   best_plan_label: string;
   historical_reference: { label: string; stints: Stint[]; pit_laps: number[] };
@@ -376,4 +399,32 @@ export interface StrategyOptimisation extends StrategyComparison {
     candidates_evaluated: number;
     candidate_step: number;
   };
+}
+
+export type TrackState = "green" | "yellow" | "vsc" | "sc" | "red";
+
+export interface ReplayCar {
+  driver_code: string;
+  position: number;
+  cumulative_seconds: number;
+  gap_to_leader_seconds: number;
+  interval_seconds: number | null;
+  lap_time_seconds: number | null;
+  lap_time_estimated: boolean;
+  compound: string | null;
+  tyre_life: number | null;
+  pit_in: boolean;
+  pit_out: boolean;
+}
+
+/** GET /replay: running order after every lap, rebuilt from cumulative lap times. */
+export interface RaceReplay {
+  season: number;
+  event_name: string;
+  session_name: string;
+  total_laps: number;
+  drivers: { driver_code: string; team: string | null; laps_completed: number; status: "finished" | "retired"; estimated_laps: number[] }[];
+  laps: { lap: number; track_state: TrackState; leader_lap_time_seconds: number; order: ReplayCar[] }[];
+  estimated_lap_times: number;
+  notes: string[];
 }

@@ -74,6 +74,16 @@ describe("StrategyPage: Find fastest plan", () => {
     const body = JSON.parse(String(call[1]!.body));
     expect(body).toMatchObject({ driver_code: "VER", stops: [1, 2], candidate_step: 2, pit_loss_seconds: 22 });
 
+    // With a safety-car scenario, the search request carries it.
+    await userEvent.click(screen.getByRole("checkbox", { name: /Add a safety-car period/ }));
+    const start = screen.getByRole("spinbutton", { name: "Starts on lap" });
+    await userEvent.clear(start);
+    await userEvent.type(start, "30");
+    await userEvent.click(screen.getByRole("button", { name: "Find fastest plan" }));
+    await waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => String(u).includes("/strategies/optimise")).length).toBe(2));
+    const second = fetchMock.mock.calls.filter(([u]) => String(u).includes("/strategies/optimise"))[1];
+    expect(JSON.parse(String(second[1]!.body)).safety_car).toEqual({ start_lap: 30, laps: 4, pit_loss_factor: 0.5 });
+
     await userEvent.click(within(card).getByRole("button", { name: "Add to my plans" }));
     const added = screen.getByRole("textbox", { name: "Plan 3 name" }) as HTMLInputElement;
     expect(added.value).toBe("Hard → Medium");

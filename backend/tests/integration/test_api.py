@@ -262,6 +262,60 @@ def test_optimise_validation_errors(client: TestClient):
     assert_error(client.post(f"{API}/strategies/optimise", json={**OPTIMISE, "driver_code": "LEC"}), 404, "not_found")
 
 
+def test_compare_with_safety_car_scenario(client: TestClient):
+    sc = {"start_lap": 20, "laps": 4}
+    req = {**COMPARE, "estimator": "degradation",
+           "plans": [{"name": "Under SC", "compounds": ["MEDIUM", "HARD"], "pit_laps": [21]},
+                     {"name": "Green", "compounds": ["MEDIUM", "HARD"], "pit_laps": [35]}]}
+    base = {p["name"]: p for p in client.post(f"{API}/strategies/compare", json=req).json()["plans"]}
+    r = client.post(f"{API}/strategies/compare", json={**req, "safety_car": sc})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["safety_car"]["end_lap"] == 23 and body["safety_car"]["pit_loss_under_safety_car_seconds"] == 11.0
+    plans = {p["name"]: p for p in body["plans"]}
+    assert plans["Under SC"]["stops_under_safety_car"] == 1 and plans["Green"]["stops_under_safety_car"] == 0
+    assert plans["Under SC"]["total_pit_loss_seconds"] == 11.0 and plans["Green"]["total_pit_loss_seconds"] == 22.0
+    # Both plans drive the slow laps; only the stop under the safety car gets cheaper.
+    assert plans["Green"]["estimated_total_time_seconds"] > base["Green"]["estimated_total_time_seconds"]
+    assert any("Hypothetical safety car on laps 20-23" in a for a in body["assumptions"])
+    assert body["best_plan"] == "Under SC"
+    assert client.post(f"{API}/strategies/compare", json=COMPARE).json()["safety_car"] is None
+
+
+def test_optimiser_moves_the_stop_into_the_safety_car(client: TestClient):
+    sc = {"start_lap": 30, "laps": 5, "pit_loss_factor": 0.2}
+    req = {**OPTIMISE, "estimator": "degradation", "candidate_step": 1, "stops": [1], "safety_car": sc}
+    best = client.post(f"{API}/strategies/optimise", json=req).json()["plans"][0]
+    assert 30 <= best["pit_laps"][0] <= 34 and best["stops_under_safety_car"] == 1
+
+
+def test_safety_car_validation_errors(client: TestClient):
+    late = {**COMPARE, "safety_car": {"start_lap": 55, "laps": 10}}
+    assert_error(client.post(f"{API}/strategies/compare", json=late), 400, "invalid_request")
+    lap_one = {**COMPARE, "safety_car": {"start_lap": 1, "laps": 3}}
+    assert_error(client.post(f"{API}/strategies/compare", json=lap_one), 422, "validation_error")
+
+
+# -- replay ------------------------------------------------------------------------------
+def test_replay_rebuilds_running_order(client: TestClient):
+    r = client.get(f"{API}/replay", params={**EV, "session": "Race"})
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert len(body["laps"]) == body["total_laps"] and body["laps"][0]["lap"] == 1
+    for lap in body["laps"]:
+        order = lap["order"]
+        assert [o["position"] for o in order] == list(range(1, len(order) + 1))
+        assert order[0]["gap_to_leader_seconds"] == 0 and order[0]["interval_seconds"] is None
+        gaps = [o["cumulative_seconds"] for o in order]
+        assert gaps == sorted(gaps)
+        assert lap["track_state"] in {"green", "yellow", "vsc", "sc", "red"}
+    codes = {d["driver_code"] for d in body["drivers"]}
+    assert codes == {o["driver_code"] for o in body["laps"][0]["order"]}
+    assert all(d["status"] in {"finished", "retired"} for d in body["drivers"])
+    assert any("schematic" in n for n in body["notes"])
+    assert_error(client.get(f"{API}/replay", params={"season": 2023, "event": "Nowhere Grand Prix"}), 404, "not_found")
+
+
 def test_cors_allows_only_configured_origin(client: TestClient):
     ok = client.options(f"{API}/health", headers={"Origin": "http://localhost:5173",
                                                   "Access-Control-Request-Method": "GET"})
@@ -274,6 +328,6 @@ def test_cors_allows_only_configured_origin(client: TestClient):
 def test_openapi_lists_versioned_routes(client: TestClient):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ["/health", "/seasons", "/events", "/sessions", "/drivers", "/laps",
-              "/predictions/lap-time", "/strategies/compare", "/strategies/optimise", "/strategies",
+              "/predictions/lap-time", "/strategies/compare", "/strategies/optimise", "/replay", "/strategies",
               "/strategies/{strategy_id}", "/model/metrics", "/drivers/compare"]:
         assert f"{API}{p}" in paths

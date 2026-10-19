@@ -10,7 +10,7 @@ from dataclasses import replace
 from itertools import combinations, product
 
 from app.data.schema import DRY_COMPOUNDS, KNOWN_COMPOUNDS
-from app.domain.entities import Stint, StrategyEvaluation, StrategyPlan
+from app.domain.entities import SafetyCar, Stint, StrategyEvaluation, StrategyPlan
 from app.domain.exceptions import ValidationError
 
 MAX_STOPS = 2
@@ -101,6 +101,45 @@ def total_time(lap_times: Sequence[float], stops: int, pit_loss_seconds: float) 
     driving = float(sum(lap_times))
     pit = float(stops * pit_loss_seconds)
     return driving, pit, driving + pit
+
+
+MAX_SAFETY_CAR_LAPS = 15
+
+
+def validate_safety_car(sc: SafetyCar, total_laps: int) -> SafetyCar:
+    if not 1 <= sc.laps <= MAX_SAFETY_CAR_LAPS:
+        raise ValidationError(f"Safety-car period must last 1-{MAX_SAFETY_CAR_LAPS} laps (got {sc.laps})")
+    if sc.start_lap < 2 or sc.end_lap > total_laps:
+        raise ValidationError(f"Safety car must run within laps 2-{total_laps} "
+                              f"(got laps {sc.start_lap}-{sc.end_lap})")
+    if not 1.0 <= sc.lap_time_factor <= 2.0:
+        raise ValidationError("Safety-car lap-time factor must be between 1.0 and 2.0")
+    if not 0.0 <= sc.pit_loss_factor <= 1.0:
+        raise ValidationError("Safety-car pit-loss factor must be between 0 and 1")
+    return sc
+
+
+def plan_time(lap_times: Sequence[float], first_lap: int, plan: StrategyPlan, pit_loss_seconds: float,
+              safety_car: SafetyCar | None = None) -> tuple[list[float], float, float, float, int]:
+    """Apply an optional safety-car scenario to simulated lap times.
+
+    Returns (lap times, driving time, total pit loss, total, stops under the safety car).
+    Laps in the window are slowed by ``lap_time_factor``; a stop whose in-lap is in the window
+    costs ``pit_loss_factor`` x the pit loss. Without a safety car this equals ``total_time``.
+    """
+    if pit_loss_seconds < 0:
+        raise ValidationError("Pit loss cannot be negative")
+    times = [float(t) for t in lap_times]
+    under_sc = 0
+    pit = float(plan.stops * pit_loss_seconds)
+    if safety_car is not None:
+        for i in range(len(times)):
+            if safety_car.covers(first_lap + i):
+                times[i] *= safety_car.lap_time_factor
+        under_sc = sum(1 for p in plan.pit_laps if safety_car.covers(p))
+        pit -= under_sc * pit_loss_seconds * (1 - safety_car.pit_loss_factor)
+    driving = float(sum(times))
+    return times, driving, pit, driving + pit, under_sc
 
 
 def rank_evaluations(evals: Sequence[StrategyEvaluation]) -> list[StrategyEvaluation]:

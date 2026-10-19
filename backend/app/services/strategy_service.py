@@ -12,17 +12,18 @@ import pandas as pd
 
 from app.data.schema import DRY_COMPOUNDS
 from app.data.source import RaceDataSource
-from app.domain.entities import StrategyEvaluation, StrategyPlan, StrategyRun
+from app.domain.entities import SafetyCar, StrategyEvaluation, StrategyPlan, StrategyRun
 from app.domain.estimation import LapTimeEstimator, SimulationContext
 from app.domain.exceptions import InsufficientDataError, NotFoundError, ValidationError
 from app.domain.strategy_rules import (
     compound_sequences,
     generate_candidates,
+    plan_time,
     rank_evaluations,
     split_stints,
-    total_time,
     validate_compounds,
     validate_pit_laps,
+    validate_safety_car,
 )
 from app.repositories.strategy_repository import StrategyRunRepository
 from app.services.race_service import stints_from_laps
@@ -56,6 +57,7 @@ class CompareCommand:
     candidate_step: int = 1
     estimator: str = "neural"
     top_n: int = 5
+    safety_car: SafetyCar | None = None
     extra_warnings: list[str] = field(default_factory=list)
 
 
@@ -73,6 +75,7 @@ class OptimiseCommand:
     candidate_step: int = 1
     estimator: str = "neural"
     top_n: int = 5
+    safety_car: SafetyCar | None = None
     extra_warnings: list[str] = field(default_factory=list)
 
 
@@ -121,6 +124,8 @@ class StrategyService:
         total_laps = int(session["lap_number"].max())
         laps = self._source.get_laps(cmd.season, cmd.event_name, cmd.session_name, cmd.driver_code)
         ctx = self.build_context(laps, total_laps)
+        if cmd.safety_car is not None:
+            validate_safety_car(cmd.safety_car, total_laps)
         estimator = self._estimators(cmd.estimator)
 
         warnings = list(cmd.extra_warnings)
@@ -182,7 +187,7 @@ class StrategyService:
             )
 
         # One batched estimator call for every candidate of every compound order.
-        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings)
+        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings, cmd.safety_car)
         by_sequence: dict[str, list[StrategyEvaluation]] = {}
         for e in evals:
             by_sequence.setdefault(e.plan.name, []).append(e)
@@ -206,14 +211,18 @@ class StrategyService:
     # -- evaluation and result building --------------------------------------------
     @staticmethod
     def _evaluate(plans: list[StrategyPlan], ctx: SimulationContext, estimator: LapTimeEstimator,
-                  pit_loss_seconds: float, warnings: list[str]) -> list[StrategyEvaluation]:
+                  pit_loss_seconds: float, warnings: list[str],
+                  safety_car: SafetyCar | None = None) -> list[StrategyEvaluation]:
+        # The estimator always simulates green-flag running; a safety-car scenario is applied on
+        # top, so it never feeds slowed laps back into the model's inputs.
         est = estimator.estimate(plans, ctx)
         warnings.extend(est.warnings)
         evals = []
-        for plan, times in zip(plans, est.lap_times, strict=True):
-            driving, pit, total = total_time(times, plan.stops, pit_loss_seconds)
-            evals.append(StrategyEvaluation(plan, split_stints(plan, ctx.total_laps), list(times),
-                                            est.first_lap, driving, pit, total))
+        for plan, raw in zip(plans, est.lap_times, strict=True):
+            times, driving, pit, total, under_sc = plan_time(raw, est.first_lap, plan, pit_loss_seconds, safety_car)
+            evals.append(StrategyEvaluation(plan, split_stints(plan, ctx.total_laps), times,
+                                            est.first_lap, driving, pit, total,
+                                            stops_under_safety_car=under_sc))
         return evals
 
     @staticmethod
@@ -243,6 +252,7 @@ class StrategyService:
                 for e in ranked[1: 1 + top_n]
             ],
             "candidate_spread_seconds": _f(ranked[-1].total_time_seconds - best.total_time_seconds),
+            "stops_under_safety_car": best.stops_under_safety_car,
             "_best": best,
         }
 
@@ -269,6 +279,12 @@ class StrategyService:
                         "race. No later actual lap times are used.",
             },
             "plans": plan_results,
+            "safety_car": None if cmd.safety_car is None else {
+                "start_lap": cmd.safety_car.start_lap, "end_lap": cmd.safety_car.end_lap,
+                "laps": cmd.safety_car.laps, "lap_time_factor": cmd.safety_car.lap_time_factor,
+                "pit_loss_factor": cmd.safety_car.pit_loss_factor,
+                "pit_loss_under_safety_car_seconds": _f(cmd.pit_loss_seconds * cmd.safety_car.pit_loss_factor),
+            },
             "best_plan": plan_results[0]["name"],
             "best_plan_label": "Best among the simulated candidates under these assumptions",
             "historical_reference": {
@@ -280,7 +296,7 @@ class StrategyService:
                 f"Pit-lane time loss of {cmd.pit_loss_seconds:.1f} s per stop (user-adjustable assumption; "
                 "covers in-lap and out-lap losses).",
                 "Every stint starts on a new set of tyres.",
-                "No safety cars, traffic, weather changes, damage or driver errors are modelled.",
+                *self._safety_car_assumptions(cmd),
                 f"Lap 1 (standing start) is identical across plans and excluded; projected time covers "
                 f"laps 2-{total_laps}.",
                 f"Minimum stint length {cmd.min_stint_laps} laps; dry plans must use two dry compounds.",
@@ -288,6 +304,21 @@ class StrategyService:
             ],
             "warnings": sorted(set(warnings)),
         }
+
+    @staticmethod
+    def _safety_car_assumptions(cmd: CompareCommand | OptimiseCommand) -> list[str]:
+        sc = cmd.safety_car
+        if sc is None:
+            return ["No safety cars, traffic, weather changes, damage or driver errors are modelled."]
+        return [
+            f"Hypothetical safety car on laps {sc.start_lap}-{sc.end_lap}: those laps run "
+            f"{sc.lap_time_factor:.2f}x slower, and a stop whose in-lap is in that window costs "
+            f"{sc.pit_loss_factor:.0%} of the normal pit loss "
+            f"({cmd.pit_loss_seconds * sc.pit_loss_factor:.1f} s instead of {cmd.pit_loss_seconds:.1f} s).",
+            "The safety car is a scenario applied on top of green-flag simulated laps; bunching of the "
+            "field, track position, tyre cooling and slower wear behind the safety car are not modelled.",
+            "No traffic, weather changes, damage or driver errors are modelled.",
+        ]
 
     def _evaluate_spec(self, spec: PlanSpec, ctx: SimulationContext, estimator: LapTimeEstimator,
                        cmd: CompareCommand, warnings: list[str]) -> dict:
@@ -300,7 +331,7 @@ class StrategyService:
         else:
             candidates = generate_candidates(stops, ctx.total_laps, cmd.min_stint_laps, cmd.candidate_step)
         plans = [StrategyPlan(spec.name, compounds, c) for c in candidates]
-        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings)
+        evals = self._evaluate(plans, ctx, estimator, cmd.pit_loss_seconds, warnings, cmd.safety_car)
         mode = "fixed" if spec.pit_laps is not None else "searched"
         return self._plan_result(spec.name, mode, rank_evaluations(evals), ctx.total_laps, cmd.top_n)
 

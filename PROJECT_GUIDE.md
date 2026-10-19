@@ -303,8 +303,9 @@ Each data card carries a **provenance badge** so you always know where a number 
 | **Overview** (`/`) | Facts about the selected race, system status and the model's headline accuracy. |
 | **Race explorer** (`/races`) | One driver's lap-time chart, tyre stint bar, stint summary and full lap table. Tick *Representative laps only* to hide excluded laps. |
 | **Driver comparison** (`/compare`) | Choose 2–4 driver chips. See lap-time progression, statistics, stints and the pace gap to a reference driver. The selection is kept in the URL, so you can share it. |
+| **Race replay** (`/replay`) | Watch the race lap by lap: press **Play** (0.5–4 laps per second) or drag the lap slider. A schematic track places every car by its gap to the leader; the running-order table shows gaps, intervals, tyres, last lap and pit stops; the lap axis marks yellow, VSC, safety-car and red-flag laps above every driver's stint bar. The selected driver is highlighted. |
 | **Lap-time prediction** (`/predict`) | Choose a target lap; optionally override the tyre compound or age. Select **Predict lap time** to see the GRU prediction, its error against the real lap, the baselines and the 5 input laps. |
-| **Strategy simulator** (`/strategy`) | Set up 2–4 plans (stops, compounds, optional pit laps; leave pit laps blank to search all). Set the pit-loss assumption and estimator. Select **Compare strategies**. **Find fastest plan** searches every dry compound order and pit lap (one- and two-stop) under the same assumptions, shows the 5 fastest, and **Add to my plans** copies the winner into the editor. **Simulate & save run** stores the result; saved runs can be reopened or exported as CSV. |
+| **Strategy simulator** (`/strategy`) | Set up 2–4 plans (stops, compounds, optional pit laps; leave pit laps blank to search all). Set the pit-loss assumption and estimator. Select **Compare strategies**. **Find fastest plan** searches every dry compound order and pit lap (one- and two-stop) under the same assumptions, shows the 5 fastest, and **Add to my plans** copies the winner into the editor. Tick **Add a safety-car period** to test a what-if: choose the start lap and length, and how much of the pit loss a stop under the safety car still costs. **Simulate & save run** stores the result; saved runs can be reopened or exported as CSV. |
 | **Model evaluation** (`/model`) | Test-set metrics, predicted-vs-actual scatter, loss curves, error by model, race and compound, data split and dataset coverage. |
 | **About** (`/about`) | Data source, cleaning rules, model and simulator method, limitations. |
 | **Brand** (`/brand`) | Logo, icons and loader reference. |
@@ -313,7 +314,7 @@ Each data card carries a **provenance badge** so you always know where a number 
 
 1. Open **Welcome**, then **Overview** with *2026 Australian Grand Prix* selected.
 2. **Race explorer**: show one driver's stints and the lap chart.
-3. **Driver comparison**: add a second driver and show the pace gap.
+3. **Driver comparison**: add a second driver and show the pace gap. Then **Race replay**: press Play and watch the order change through the pit stops.
 4. **Lap-time prediction**: predict a mid-race lap and compare it with the actual lap and the baselines.
 5. **Strategy simulator**: compare one-stop vs two-stop, then select **Find fastest plan**, add the winner and compare again. Move the pit-loss slider and repeat to see the answer change.
 6. **Model evaluation**: show MAE and RMSE against the baselines on unseen 2026 races.
@@ -397,7 +398,7 @@ cd backend
 ../.venv/Scripts/python -m pytest
 ```
 
-This runs 99 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
+This runs 106 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
 integration tests for every API endpoint. One test loads the real model; skip it for a faster run:
 
 ```bash
@@ -421,7 +422,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs 22 Vitest tests (API client, components, driver comparison and the strategy optimiser). `npm run build`
+`npm test` runs 23 Vitest tests (API client, components, driver comparison, race replay and the strategy optimiser and safety car). `npm run build`
 type-checks and builds.
 
 No test needs internet access. The full test inventory is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -447,10 +448,12 @@ Base URL: `http://localhost:8000/api/v1`. Try every endpoint at <http://localhos
 | GET | `/drivers?season=&event=&session=` | Drivers with lap counts |
 | GET | `/laps?season=&event=&session=&driver=` | Laps, stints and summary for one driver |
 | GET | `/drivers/compare?...&drivers=VER,LEC&reference=` | 2–4 driver comparison |
+| GET | `/replay?season=&event=&session=` | Running order, gaps, tyres and track state after every lap |
 | GET | `/dataset/report` | Dataset coverage report |
 | POST | `/predictions/lap-time` | GRU prediction + baselines + actual lap |
 | POST | `/strategies/compare` | Compare strategy plans (`"save": true` stores the run) |
 | POST | `/strategies/optimise` | Find the fastest plan: every dry compound order x every pit lap (one- and two-stop) |
+| | *both strategy endpoints* | Optional `"safety_car": {"start_lap", "laps", "pit_loss_factor"}` what-if scenario |
 | GET | `/strategies` | List saved runs |
 | GET | `/strategies/{id}` | Reopen a saved run |
 | GET | `/strategies/{id}/export.csv` | Export a saved run as CSV |
@@ -617,7 +620,8 @@ data, the dataset report, the trained model and metrics, and the result plots.
 
 ## 18. Limitations
 
-- The simulator ignores safety cars, traffic, overtaking, weather changes, damage and team orders.
+- The simulator ignores traffic, overtaking, weather changes, damage and team orders. A safety car is only an optional what-if scenario: its laps run 40 % slower and a stop inside it costs less, but the field bunching up and track position are not modelled.
+- Race replay rebuilds the order from cumulative lap times (there is no position or GPS data), fills the 1.8 % of missing lap times with the field median, and draws a schematic track, not the real circuit.
 - "Best plan" means best among the simulated candidates under the stated assumptions, never truly optimal.
 - 2026 is a new regulation era with only 17 races so far, so the results may shift as the season completes.
 - Tyre-compound effects are estimated across circuits and are only a rough guide.

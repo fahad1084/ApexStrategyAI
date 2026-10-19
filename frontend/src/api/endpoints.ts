@@ -10,6 +10,7 @@ import type {
   OptimiseRequest,
   PredictionRequest,
   PredictionResponse,
+  RaceReplay,
   SeasonsResponse,
   SessionInfo,
   StrategyComparison,
@@ -34,6 +35,8 @@ export const api = {
     request<{ drivers: DriverInfo[] }>("/drivers", { query: { season, event, session }, signal }),
   laps: (season: number, event: string, session: string, driver: string, signal?: Sig) =>
     request<LapsResponse>("/laps", { query: { season, event, session, driver, limit: 500 }, signal }),
+  replay: (season: number, event: string, session: string, signal?: Sig) =>
+    request<RaceReplay>("/replay", { query: { season, event, session }, signal }),
   compareDrivers: (season: number, event: string, session: string, drivers: string[], reference: string, signal?: Sig) =>
     request<DriverComparison>("/drivers/compare", {
       query: { season, event, session, drivers: drivers.join(","), reference },

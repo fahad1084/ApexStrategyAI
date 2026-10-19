@@ -20,6 +20,7 @@ from app.services.comparison_service import ComparisonService
 from app.services.metrics_service import MetricsService
 from app.services.prediction_service import PredictionService
 from app.services.race_service import RaceService
+from app.services.replay_service import ReplayService
 from app.services.strategy_service import StrategyService
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,7 @@ class Container:
     strategy_service: StrategyService
     metrics_service: MetricsService
     comparison_service: ComparisonService
+    replay_service: ReplayService
 
 
 def build_container(settings: Settings, *, data_source: RaceDataSource | None = None,
@@ -93,4 +95,5 @@ def build_container(settings: Settings, *, data_source: RaceDataSource | None = 
         metrics_service=MetricsService(
             settings.artifacts_dir, settings.processed_data_path.parent / "dataset_report.json"),
         comparison_service=ComparisonService(source),
+        replay_service=ReplayService(source),
     )

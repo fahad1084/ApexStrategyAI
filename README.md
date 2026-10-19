@@ -2,7 +2,7 @@
 
 An educational web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, predict lap times with a **GRU neural network**, and compare simplified **one-stop vs two-stop** pit strategies.
 
-> **Disclaimer.** Independent university project (Deep Learning + Software Architecture & Design) using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — safety cars, traffic and weather changes are not modelled — and are not team recommendations.
+> **Disclaimer.** Independent university project (Deep Learning + Software Architecture & Design) using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
 
 | | |
 |---|---|
@@ -119,10 +119,11 @@ Configuration options: [.env.example](.env.example). No secrets are needed.
 | GET | `/drivers?season=&event=&session=` | drivers with lap / valid-lap counts |
 | GET | `/laps?season=&event=&session=&driver=&limit=&offset=` | laps (validity, exclusion reason, prediction eligibility), stints, summary |
 | GET | `/drivers/compare?season=&event=&session=&drivers=VER,LEC&reference=` | 2–4 drivers: aligned laps, statistics (representative laps only), stints, completed pit stops, pace delta vs reference (positive = slower), SC/VSC laps, data-gap warnings |
+| GET | `/replay?season=&event=&session=` | race replay: running order, gaps, tyres and pit flags after every lap (rebuilt from cumulative lap times) and the track state (green/yellow/VSC/SC/red) per lap |
 | GET | `/dataset/report` | processed-dataset report (per-season coverage, exclusions, missing values) |
 | POST | `/predictions/lap-time` | GRU prediction + labelled baselines + retrospective actual |
 | POST | `/strategies/compare` | compare plans (`save: true` persists the run) |
-| POST | `/strategies/optimise` | find the fastest plan: searches every dry compound order and pit lap for one- and two-stop plans; returns the fastest orders in the same shape as `/compare` plus the search size |
+| POST | `/strategies/optimise` | find the fastest plan (both strategy endpoints accept an optional `safety_car` scenario: `{start_lap, laps, pit_loss_factor}`): searches every dry compound order and pit lap for one- and two-stop plans; returns the fastest orders in the same shape as `/compare` plus the search size |
 | GET | `/strategies` | saved runs (filters: season, event, driver; pagination) |
 | GET | `/strategies/{id}` | reopen a saved run |
 | GET | `/strategies/{id}/export.csv` | CSV export of a saved comparison |
@@ -140,10 +141,10 @@ curl -X POST http://localhost:8000/api/v1/strategies/compare -H "Content-Type: a
 ## 6. Tests and quality checks
 ```bash
 cd backend
-../.venv/Scripts/python -m pytest                     # 99 tests; add -m "not model" to skip the real-model smoke test
+../.venv/Scripts/python -m pytest                     # 106 tests; add -m "not model" to skip the real-model smoke test
 ../.venv/Scripts/ruff check --config pyproject.toml . ../ml
 cd ../frontend
-npm test                                              # Vitest, 22 tests
+npm test                                              # Vitest, 23 tests
 npm run build                                         # type-check + production build
 ```
 No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -151,9 +152,9 @@ No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN
 ### Verification (last run on the development machine, 2026-10-12)
 | Command | Result |
 |---|---|
-| `pytest` (backend, incl. real-model smoke test) | 99 passed |
+| `pytest` (backend, incl. real-model smoke test) | 106 passed |
 | `ruff check` (backend + ml) | all checks passed |
-| `npm test` (frontend) | 22 passed |
+| `npm test` (frontend) | 23 passed |
 | `npm run build` | succeeded |
 | `download_data.py --seasons 2020-2026` | 148/148 races; 3 transient network failures recovered with `--retry-failed`; 0 final failures |
 | `train_model.py` + `evaluate_model.py` + `compare_models.py` | completed; metrics above; all leakage checks passed |
@@ -191,7 +192,8 @@ To publish, create an empty repository on GitHub, then `git remote add origin <u
 A clean clone therefore runs on the bundled sample data with the committed model; run the data steps in §2 to rebuild the full dataset. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
 
 ## 9. Limitations
-- No safety cars, traffic, overtaking, weather changes, damage or team orders in the simulator.
+- No traffic, overtaking, weather changes, damage or team orders in the simulator. A safety car can be added as a what-if scenario (slower laps and a cheaper stop inside the window); bunching of the field and track position are not modelled.
+- Race replay rebuilds the running order from cumulative lap times (no position or GPS data) and shows a schematic track, not the real circuit layout.
 - The 2026 test set covers only the 17 races run so far in a new regulation era; one season of a new era is limited evidence, and results may shift as the season completes.
 - The expanded model's improvement over the original is small (≈ 2 % MAE); on RMSE it ties gradient boosting.
 - Tyre-compound effects in the degradation model are estimated across circuits; dry offsets differ by < 0.1 s and are only a rough guide. Wet races are included but rain is not a model feature.
