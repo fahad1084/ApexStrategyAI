@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { ApiError, toApiError } from "../api/client";
 import { api } from "../api/endpoints";
-import { CompoundBadge, MetricCard } from "../components/Race";
+import { Card, CompoundBadge, StatStrip } from "../components/Race";
 import { EmptyState, ErrorState, LoadingState } from "../components/States";
 import { useApi } from "../hooks/useApi";
+import { useCountUp } from "../hooks/useCountUp";
 import { useRaceSelection } from "../hooks/useRaceSelection";
 import type { PredictionResponse } from "../types/api";
 import { formatDelta, formatLapTime, formatSeconds } from "../utils/format";
@@ -25,6 +26,7 @@ export function PredictionPage() {
   const [result, setResult] = useState<PredictionResponse | null>(null);
   const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
+  const readout = useCountUp(result?.predicted_lap_time_seconds ?? null, result);
 
   // Reset the chosen lap when the driver/race changes.
   useEffect(() => {
@@ -57,109 +59,155 @@ export function PredictionPage() {
   }
 
   return (
-    <div className="page">
-      <h1>Lap-time prediction</h1>
-      <p className="lead">
-        The GRU sees the driver's previous 5 representative laps plus the target lap's tyre compound and age, and
-        predicts the next lap time. Only laps <em>before</em> the target are used.
-      </p>
+    <div className="page enter">
+      <div className="title-row">
+        <div>
+          <h1>Lap-time prediction</h1>
+          <p className="lead">
+            The GRU sees the driver's previous 5 representative laps plus the target lap's tyre compound and age, and
+            predicts the next lap time. Only laps <em>before</em> the target are used.
+          </p>
+        </div>
+      </div>
 
-      <section className="card">
-        {laps.loading && <LoadingState label="Loading eligible laps…" />}
-        {laps.error && <ErrorState error={laps.error} onRetry={laps.reload} />}
-        {laps.data && eligible.length === 0 && (
-          <EmptyState title="No predictable laps">This driver has no lap with 5 preceding representative laps.</EmptyState>
-        )}
-        {eligible.length > 0 && (
-          <form
-            className="form-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void predict();
-            }}
-          >
-            <label>
-              <span>Target lap</span>
-              <select value={lap ?? ""} onChange={(e) => { setTargetLap(Number(e.target.value)); setResult(null); }}>
-                {eligible.map((l) => (
-                  <option key={l.lap_number} value={l.lap_number}>
-                    Lap {l.lap_number} {l.compound ? `· ${l.compound}` : ""} {l.tyre_life ? `· age ${l.tyre_life}` : ""}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Compound (optional override)</span>
-              <select value={compound} onChange={(e) => setCompound(e.target.value)}>
-                <option value="">As recorded</option>
-                {["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"].map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </label>
-            <label>
-              <span>Tyre age, laps (optional)</span>
-              <input type="number" min={1} max={80} step={1} value={tyreLife} placeholder="As recorded"
-                onChange={(e) => setTyreLife(e.target.value)} aria-invalid={tyreInvalid} />
-              {tyreInvalid && <small className="error-text">Enter 1–80 laps</small>}
-            </label>
-            <button type="submit" className="btn btn-primary" disabled={busy || tyreInvalid}>
-              {busy ? "Predicting…" : "Predict lap time"}
-            </button>
-          </form>
-        )}
-      </section>
+      <div className="split">
+        <Card title="Prediction inputs">
+          {race.selection.event && (
+            <p className="muted">
+              {race.selection.season} {race.selection.event} · {race.selection.driver}
+            </p>
+          )}
+          {laps.loading && <LoadingState label="Loading eligible laps…" />}
+          {laps.error && <ErrorState error={laps.error} onRetry={laps.reload} />}
+          {laps.data && eligible.length === 0 && (
+            <EmptyState title="No predictable laps">
+              This driver has no lap with 5 preceding representative laps. Pick another driver in the top bar.
+            </EmptyState>
+          )}
+          {eligible.length > 0 && (
+            <form
+              className="stack"
+              style={{ gap: 12 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                void predict();
+              }}
+            >
+              <label>
+                <span>Target lap</span>
+                <select value={lap ?? ""} onChange={(e) => { setTargetLap(Number(e.target.value)); setResult(null); }}>
+                  {eligible.map((l) => (
+                    <option key={l.lap_number} value={l.lap_number}>
+                      Lap {l.lap_number} {l.compound ? `· ${l.compound}` : ""} {l.tyre_life ? `· age ${l.tyre_life}` : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <span>Compound (optional override)</span>
+                <select value={compound} onChange={(e) => setCompound(e.target.value)}>
+                  <option value="">As recorded</option>
+                  {["SOFT", "MEDIUM", "HARD", "INTERMEDIATE", "WET"].map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </label>
+              <label>
+                <span>Tyre age, laps (optional)</span>
+                <input type="number" min={1} max={80} step={1} value={tyreLife} placeholder="As recorded"
+                  onChange={(e) => setTyreLife(e.target.value)} aria-invalid={tyreInvalid} />
+                {tyreInvalid && <small className="field-error">Enter 1–80 laps</small>}
+              </label>
+              <div>
+                <button type="submit" className="btn btn-primary" disabled={busy || tyreInvalid}>
+                  {busy ? "Predicting…" : "Predict lap time"}
+                </button>
+              </div>
+            </form>
+          )}
+        </Card>
 
-      {error && <ErrorState error={error} onRetry={predict} />}
+        <Card title="Result" provenance="predicted">
+          {busy && (
+            <div className="stack" aria-busy="true" style={{ gap: 10 }}>
+              <LoadingState label="Estimating lap time…" />
+              <div className="skel" style={{ height: 56, width: "60%" }} />
+              <div className="skel" />
+              <div className="skel" style={{ width: "80%" }} />
+            </div>
+          )}
+          {!busy && error && <ErrorState error={error} onRetry={predict} />}
+          {!busy && !error && !result && (
+            <EmptyState title="No prediction yet">
+              Choose a target lap and select Predict lap time. The estimate appears here with the baselines and the
+              actual lap.
+            </EmptyState>
+          )}
+          {!busy && result && (
+            <>
+              <div className="row" style={{ alignItems: "end", gap: "10px 28px" }}>
+                <div>
+                  <span className="lbl">Predicted lap {result.target.lap_number}</span>
+                  <div className="big">{formatLapTime(readout)}</div>
+                </div>
+                <div>
+                  <span className="lbl">Prediction error</span>
+                  <div className="mono" style={{ fontSize: 20 }}>{formatDelta(result.error_seconds)}</div>
+                </div>
+              </div>
+              <p className="muted">
+                <CompoundBadge compound={result.target.compound} /> · tyre age {result.target.tyre_life ?? "unknown"}
+                {(result.target.compound_overridden || result.target.tyre_life_overridden) && " (user override — hypothetical scenario)"}
+                {" "}· {formatSeconds(result.predicted_lap_time_seconds)} · model {result.model_version}
+              </p>
+              <StatStrip
+                items={[
+                  { label: "Context reference", value: formatLapTime(result.reference_seconds), sub: "mean of the 5 input laps" },
+                  {
+                    label: "Actual (retrospective)",
+                    value: formatLapTime(result.actual_lap_time_seconds),
+                    sub: result.actual_is_representative === false ? "not a representative lap" : "historical lap time",
+                  },
+                ]}
+              />
+            </>
+          )}
+        </Card>
+      </div>
 
-      {result && (
-        <>
-          <section className="grid-4">
-            <MetricCard label={`Predicted lap ${result.target.lap_number}`} value={formatLapTime(result.predicted_lap_time_seconds)}
-              sub={`${formatSeconds(result.predicted_lap_time_seconds)} · ${result.model_version}`} />
-            <MetricCard label="Context reference" value={formatLapTime(result.reference_seconds)} sub="mean of the 5 input laps" />
-            <MetricCard label="Actual (retrospective)" value={formatLapTime(result.actual_lap_time_seconds)}
-              sub={result.actual_is_representative === false ? "not a representative lap" : "historical lap time"} />
-            <MetricCard label="Prediction error" value={formatDelta(result.error_seconds)} sub="predicted − actual" />
-          </section>
-
-          <section className="card">
-            <h2>Neural model vs baselines</h2>
-            <div className="table-wrap">
+      {result && !busy && (
+        <div className="g2">
+          <Card title="Neural model vs baselines" provenance="predicted">
+            <div className="tw">
               <table>
-                <thead><tr><th>Method</th><th>Prediction</th><th>Error vs actual</th></tr></thead>
+                <thead><tr><th>Method</th><th className="n">Prediction</th><th className="n">Error vs actual</th></tr></thead>
                 <tbody>
                   <tr>
                     <td><strong>GRU neural network</strong></td>
-                    <td>{formatLapTime(result.predicted_lap_time_seconds)}</td>
-                    <td>{formatDelta(result.error_seconds)}</td>
+                    <td className="n">{formatLapTime(result.predicted_lap_time_seconds)}</td>
+                    <td className="n">{formatDelta(result.error_seconds)}</td>
                   </tr>
                   {Object.entries(result.baselines).map(([k, v]) => (
                     <tr key={k}>
                       <td>{BASELINE_LABELS[k] ?? k}</td>
-                      <td>{formatLapTime(v)}</td>
-                      <td>{result.actual_lap_time_seconds === null ? "—" : formatDelta(v - result.actual_lap_time_seconds)}</td>
+                      <td className="n">{formatLapTime(v)}</td>
+                      <td className="n">{result.actual_lap_time_seconds === null ? "—" : formatDelta(v - result.actual_lap_time_seconds)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="muted small">
-              Target context: <CompoundBadge compound={result.target.compound} /> tyre age {result.target.tyre_life ?? "unknown"}
-              {(result.target.compound_overridden || result.target.tyre_life_overridden) && " (user override — hypothetical scenario)"}.
-            </p>
-          </section>
+          </Card>
 
-          <section className="card">
-            <h2>Input laps used</h2>
-            <div className="table-wrap">
+          <Card title="Input laps used" provenance="actual">
+            <div className="tw">
               <table>
-                <thead><tr><th>Lap</th><th>Time</th><th>Compound</th><th>Tyre age</th></tr></thead>
+                <thead><tr><th className="n">Lap</th><th className="n">Time</th><th>Tyre</th><th className="n">Tyre age</th></tr></thead>
                 <tbody>
                   {result.context.map((c) => (
                     <tr key={c.lap_number}>
-                      <td>{c.lap_number}</td>
-                      <td>{formatLapTime(c.lap_time_seconds)}</td>
+                      <td className="n">{c.lap_number}</td>
+                      <td className="n">{formatLapTime(c.lap_time_seconds)}</td>
                       <td><CompoundBadge compound={c.compound} /></td>
-                      <td>{c.tyre_life ?? "—"}</td>
+                      <td className="n">{c.tyre_life ?? "—"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -168,8 +216,8 @@ export function PredictionPage() {
             <ul className="notes">
               {result.limitations.map((l) => <li key={l}>{l}</li>)}
             </ul>
-          </section>
-        </>
+          </Card>
+        </div>
       )}
     </div>
   );
