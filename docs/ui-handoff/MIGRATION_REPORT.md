@@ -60,9 +60,12 @@ no edits under `backend/`, `ml/` or `data/`, and none to `frontend/src/api`, `fr
   pill and on Overview. The diagrams live in `docs/uml/` and the ADRs.
 - **Design notes:** team documentation, not a product screen (section 9).
 
-## Not verified
+## Browser verification (2026-10-19, live API, full dataset, 2026 Australian GP)
 
-- A full browser pass on live data. On 2026-10-19, `.venv` pointed to a uv-managed Python 3.12 that no longer
-  exists on the development machine, so the API could not start. The screens were checked with the API offline:
-  error states, layout at 375px, and no console errors other than the refused API connections. Reinstall Python
-  3.12 (README §1) and recreate the venv, then re-check each screen with data.
+- All nine routes load real data with no error panels and no console errors.
+- Prediction (ALB, lap 33) and strategy comparison (one-stop vs two-stop) ran end to end through the API.
+- Changing the driver on the Strategy screen replays the entrance animation and keeps the edited plans.
+  Dragging the pit-loss slider starts no animation.
+- No horizontal page scroll at 375px on any screen with real tables and charts.
+- Not covered: OS-level "reduce motion" was not toggled during the check (the CSS and JS guards are in place),
+  and the keyboard-only pass was not repeated screen by screen.
