@@ -6,7 +6,7 @@ Only documented FastF1 APIs are used: ``fastf1.Cache.enable_cache``,
 the web backend does not require it at runtime.
 
 Data © Formula One World Championship Limited, accessed through FastF1 for
-non-commercial educational use. This project is not affiliated with F1.
+non-commercial use. This project is not affiliated with F1.
 """
 
 from __future__ import annotations

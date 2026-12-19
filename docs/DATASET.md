@@ -6,7 +6,7 @@
 - **Size:** **163,017 laps, 135,323 representative (83.0 %)**. Generated report: `data/processed/dataset_report.json` (per-season, per-event, missing values, schema issues).
 - **Previous dataset:** the original 17-race selection (2023 + early 2024, 18,133 laps / 15,683 representative, `DEFAULT_RACES`) is still reproducible with `download_data.py` without `--seasons`; its model and plots are kept in Git history and in `docs/results/original_17race/`.
 - **Sample:** `data/sample/sample_laps.csv` — 342 laps, 2023 Bahrain GP, drivers VER, PER, ALO, SAI, HAM, STR. A verbatim subset of the processed FastF1 data (not synthetic), produced by `prepare_dataset.py --write-sample`. Used for offline demos and tests.
-- **Attribution:** Data © Formula One World Championship Limited, accessed via FastF1 for non-commercial educational use. This project is not affiliated with Formula 1.
+- **Attribution:** Data © Formula One World Championship Limited, accessed via FastF1 for non-commercial use. This project is not affiliated with Formula 1.
 
 ## Per-season coverage (expanded dataset, measured)
 

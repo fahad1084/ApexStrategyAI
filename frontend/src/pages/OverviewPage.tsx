@@ -113,7 +113,7 @@ export function OverviewPage() {
           how far the estimates sit from actual laps.
         </p>
         <p className="note">
-          Educational estimates only: traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario.
+          Estimates only: traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario.
         </p>
       </Card>
     </div>

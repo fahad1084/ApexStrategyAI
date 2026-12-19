@@ -1,8 +1,8 @@
 # ApexStrategy AI — Formula 1 Race Strategy Simulator
 
-An educational web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, predict lap times with a **GRU neural network**, and compare simplified **one-stop vs two-stop** pit strategies.
+A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap, predict lap times with a **GRU neural network**, and simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs).
 
-> **Disclaimer.** Independent university project (Deep Learning + Software Architecture & Design) using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
+> **Disclaimer.** Independent, non-commercial project using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
 
 | | |
 |---|---|
@@ -171,7 +171,7 @@ ml/src/             dataset · features · model · train · evaluate · degrada
 ml/artifacts/       trained model + metrics (small, committed)
 frontend/src/       api/ · components/ · hooks/ · pages/ · types/ · utils/ · test/
 data/               sample/ (committed) · processed/ (report committed, CSV ignored) · expanded/ + interim/ + cache/ (gitignored)
-docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · REPORT_OUTLINE · DEMO_SCRIPT
+docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · DEMO_SCRIPT
                     architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
 ```
 
@@ -215,4 +215,4 @@ A clean clone therefore runs on the bundled sample data with the committed model
 | TensorFlow warns about GPU on Windows | Expected; CPU is sufficient for this model. |
 
 ## 11. Data source and attribution
-Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial educational purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility.
+Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility.

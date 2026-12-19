@@ -86,7 +86,7 @@ export function Layout() {
         </main>
       </div>
       <footer className="footer">
-        Independent educational project using historical timing data via FastF1. Not affiliated with Formula 1.
+        Independent, non-commercial project using historical timing data via FastF1. Not affiliated with Formula 1.
         Predictions and strategies are estimates, not team recommendations.
       </footer>
     </>

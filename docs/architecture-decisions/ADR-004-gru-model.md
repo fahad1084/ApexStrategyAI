@@ -4,7 +4,7 @@
 - **Date:** 2026-10-12
 
 ## Context
-The DL course requires a genuine neural network. The task is regression: predict a driver's next lap time from recent laps. Lap times are strongly autocorrelated, so trivial baselines are strong. The dataset is modest (17 races → 13,763 usable sequences) and circuits differ by more than 30 s in absolute lap time.
+The project's core goal is a genuine neural lap-time model. The task is regression: predict a driver's next lap time from recent laps. Lap times are strongly autocorrelated, so trivial baselines are strong. The dataset is modest (17 races → 13,763 usable sequences) and circuits differ by more than 30 s in absolute lap time.
 
 ## Decision
 - **Model:** Keras functional model — GRU(32) over the previous 5 representative laps (12 features per step) plus a Dense(16) branch over 10 target-lap context features (compound, tyre age, race progress, new-stint flag), merged → Dense(32, ReLU) → Dropout(0.2) → 1 output. **6,193 trainable parameters.**

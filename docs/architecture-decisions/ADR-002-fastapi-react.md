@@ -12,7 +12,7 @@ The DL stack (TensorFlow, pandas, FastF1) is Python-only. The UI needs interacti
 
 ## Alternatives considered
 - **Flask / Django:** Flask lacks built-in validation and OpenAPI; Django brings an ORM/admin we do not need.
-- **Streamlit:** fastest for ML demos, but mixes UI with logic and offers little architectural material for SAD.
+- **Streamlit:** fastest for ML demos, but mixes UI with logic and leaves little room for a layered architecture.
 - **Server-rendered templates:** poorer interactivity for charts and strategy editing.
 
 ## Consequences

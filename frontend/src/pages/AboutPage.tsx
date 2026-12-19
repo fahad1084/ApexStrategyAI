@@ -14,7 +14,7 @@ export function AboutPage() {
           drivers) is bundled so the app can be demonstrated offline; it is labelled as sample data wherever it is used.
         </p>
         <p>
-          This is an independent educational project. It is not affiliated with, endorsed by or connected to Formula 1,
+          This is an independent, non-commercial project. It is not affiliated with, endorsed by or connected to Formula 1,
           the FIA or any team. Data rights remain with their owners; use is non-commercial.
         </p>
       </Card>

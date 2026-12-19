@@ -4,7 +4,7 @@
 - **Date:** 2026-10-12
 
 ## Context
-A 3–4 person student team has 4–6 weeks to deliver data loading, a neural model, a strategy simulator, persistence and a web UI. The workload is a single-user local demo with no independent scaling or deployment needs. The SAD course still expects clear module boundaries.
+A small team has to deliver data loading, a neural model, a strategy simulator, persistence and a web UI. The workload is a single-user local app with no independent scaling or deployment needs, but the code still needs clear module boundaries so each part can be changed and tested on its own.
 
 ## Decision
 Build one FastAPI process organised in layers — API (`app/api`, `app/schemas`) → application services (`app/services`) → domain (`app/domain`) → infrastructure (`app/data`, `app/ml`, `app/repositories`) — wired in one composition root (`app/core/container.py`). Inference runs in-process as a separate *component* (`app/ml`), not a separate service. The offline training pipeline lives in `ml/` and shares only the feature contract (`app/ml/feature_builder.py`) and data schema with the backend.

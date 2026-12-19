@@ -33,23 +33,23 @@ Repository: <https://github.com/fahad1084/ApexStrategyAI>
 
 ## 1. What this project is
 
-**ApexStrategy AI** is an educational web app for Formula 1 race strategy. It is a university project that
-covers two courses:
+**ApexStrategy AI** is a web app for Formula 1 race strategy. It brings together two things:
 
-| Course | What this project contributes |
+| Part | What it is |
 |---|---|
-| **Deep Learning** | A GRU (gated recurrent unit) neural network that predicts the next lap time from a driver's recent laps. It is trained on real race data and evaluated against baselines on races it never saw. |
-| **Software Design & Architecture (SDA)** | A layered web application with clear module boundaries, design patterns (Adapter, Strategy, Repository, Dependency Injection), architecture decision records (ADRs) and UML diagrams. |
+| **Deep learning** | A GRU (gated recurrent unit) neural network that predicts the next lap time from a driver's recent laps. It is trained on real race data and evaluated against baselines on races it never saw. |
+| **Software architecture** | A layered web application with clear module boundaries, design patterns (Adapter, Strategy, Repository, Dependency Injection), architecture decision records (ADRs) and UML diagrams. |
 
 What a user can do with it:
 
 - **Explore** the lap times, tyre stints and pit stops of any driver in any race from 2020 to 2026.
 - **Compare** 2–4 drivers in the same race.
+- **Replay** a race lap by lap: running order, gaps, tyres, pit stops and safety-car laps.
 - **Predict** a lap time with the GRU model and see how it compares with simple baselines and the real lap.
-- **Simulate** one-stop and two-stop pit strategies and see which plan is projected to be faster, and why.
+- **Simulate** pit strategies, search for the fastest plan, and test safety-car what-ifs.
 - **Inspect** how accurate the model is on held-out races.
 
-> **Disclaimer.** This is an independent student project built on historical timing data. It is not affiliated
+> **Disclaimer.** This is an independent, non-commercial project built on historical timing data. It is not affiliated
 > with Formula 1, the FIA or any team. Predictions and simulated strategies are estimates, not team
 > recommendations.
 
@@ -642,7 +642,6 @@ data, the dataset report, the trained model and metrics, and the result plots.
 | [docs/DATASET.md](docs/DATASET.md) | Dataset rules, schema and per-season coverage |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Milestones, decisions and outcome log |
 | [docs/TEST_PLAN.md](docs/TEST_PLAN.md) | Test inventory |
-| [docs/REPORT_OUTLINE.md](docs/REPORT_OUTLINE.md) | Outline for the written report |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Step-by-step demo |
 | [docs/architecture-decisions/](docs/architecture-decisions/) | ADR-001 to ADR-005 |
 | [docs/uml/](docs/uml/) | Seven UML diagrams |

@@ -6,7 +6,7 @@ _Created: 2026-10-12. Living document — updated as milestones complete._
 
 | Item | Finding | Consequence |
 |---|---|---|
-| Repository | Contained only `ApexStrategy_AI_Coding_Agent_Spec.md`; not a git repository | Full scaffold required; nothing to preserve except the spec |
+| Repository | Contained only the initial project brief; not a git repository | Full scaffold required |
 | System Python | 3.14.4 only | **TensorFlow publishes no wheel for 3.14** (`pip index versions tensorflow` → "No matching distribution") |
 | Resolution | Provisioned CPython 3.12.15 via `uv python install 3.12` (user-scoped) and created project venv `.venv` | TensorFlow 2.21.0 + Keras 3.15.1 install and import correctly. The DL component stays a genuine TF/Keras network |
 | Node / npm | 24.14.0 / 11.9.0 | Vite + React + TypeScript frontend |
@@ -40,7 +40,7 @@ _Created: 2026-10-12. Living document — updated as milestones complete._
 - [x] **M2 – DL pipeline:** download → prepare → train → evaluate scripts with `--help`; event-grouped split; baselines + GRU; metrics/plots from real runs; inference loader.
 - [x] **M3 – Backend:** versioned API, thin routers, services, strategy simulator, SQLite persistence, consistent errors, unit + integration tests.
 - [x] **M4 – Frontend:** six screens on live API data, Recharts charts, loading/empty/error states, save/reopen runs.
-- [x] **M5 – Finalization:** README, ARCHITECTURE, ADRs 001–005, UML (Mermaid), TEST_PLAN, REPORT_OUTLINE, DEMO_SCRIPT; full test + build run; honest summary.
+- [x] **M5 – Finalization:** README, ARCHITECTURE, ADRs 001–005, UML (Mermaid), TEST_PLAN, DEMO_SCRIPT; full test + build run; honest summary.
 
 ## 5. Outcome log (2026-10-12)
 

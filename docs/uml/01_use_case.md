@@ -5,8 +5,7 @@ use cases as rounded nodes inside the system boundary.
 
 ```mermaid
 flowchart LR
-    student([Student / Analyst])
-    instructor([Instructor / Evaluator])
+    analyst([Race fan / Analyst])
     mlEng([ML developer])
     fastf1[(FastF1 timing archive)]
 
@@ -25,16 +24,15 @@ flowchart LR
         uc10(Train & evaluate model)
     end
 
-    student --- uc1
-    student --- uc2
-    student --- uc3
-    student --- uc11
-    student --- uc4
-    student --- uc5
-    student --- uc6
-    student --- uc7
-    instructor --- uc8
-    instructor --- uc1
+    analyst --- uc1
+    analyst --- uc2
+    analyst --- uc3
+    analyst --- uc11
+    analyst --- uc4
+    analyst --- uc5
+    analyst --- uc6
+    analyst --- uc7
+    analyst --- uc8
     mlEng --- uc9
     mlEng --- uc10
     uc9 --- fastf1

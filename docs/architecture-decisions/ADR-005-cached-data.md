@@ -4,7 +4,7 @@
 - **Date:** 2026-10-12
 
 ## Context
-FastF1 downloads from the public F1 live-timing archive; requests can be slow, rate-limited or unavailable, and responsible use is expected. A university demo must work offline and must never show invented data.
+FastF1 downloads from the public F1 live-timing archive; requests can be slow, rate-limited or unavailable, and responsible use is expected. A demo must work offline and must never show invented data.
 
 ## Decision
 1. **Download once, then work offline.** `ml/scripts/download_data.py` enables FastF1's documented cache (`fastf1.Cache.enable_cache("data/cache")`) and loads either an explicit allow-list (original: 17 races) or every completed race of the requested seasons from FastF1's schedule (current: 148 races, 2020–2026) with `telemetry=False`. Per-session canonical CSVs go to `data/expanded/interim/`, tracked by a resumable manifest; FastF1's 500-calls/hour limit is respected by waiting and retrying, and incomplete loads are rejected. `prepare_dataset.py` writes `data/processed/laps.csv` (≈ 22 MB, gitignored) and `dataset_report.json` (committed: per-season coverage and quality checks). The raw cache is ≈ 1.1 GB.

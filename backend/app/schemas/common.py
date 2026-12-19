@@ -16,6 +16,6 @@ class ErrorResponse(BaseModel):
 
 
 DISCLAIMER = (
-    "Independent educational project using historical timing data. Not affiliated with Formula 1. "
+    "Independent, non-commercial project using historical timing data. Not affiliated with Formula 1. "
     "Predicted lap times and simulated strategies are estimates, not team recommendations."
 )

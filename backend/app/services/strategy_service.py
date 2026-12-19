@@ -300,7 +300,7 @@ class StrategyService:
                 f"Lap 1 (standing start) is identical across plans and excluded; projected time covers "
                 f"laps 2-{total_laps}.",
                 f"Minimum stint length {cmd.min_stint_laps} laps; dry plans must use two dry compounds.",
-                "Projected times are educational estimates, not team strategy recommendations.",
+                "Projected times are estimates, not team strategy recommendations.",
             ],
             "warnings": sorted(set(warnings)),
         }

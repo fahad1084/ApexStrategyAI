@@ -51,7 +51,7 @@ export function WelcomePage() {
               <Wordmark />
             </span>
           </div>
-          <span className="lbl">F1 race strategy simulator · university project</span>
+          <span className="lbl">F1 race strategy simulator</span>
           <h1>
             Find the fastest way <em>to the flag.</em>
           </h1>
@@ -105,7 +105,7 @@ export function WelcomePage() {
       </section>
 
       <p className="muted small">
-        Independent educational project for Deep Learning and Software Architecture &amp; Design. Not affiliated with
+        Independent, non-commercial project. Not affiliated with
         Formula 1. Predictions and strategies are estimates, not team recommendations. <Link to="/about">Methodology →</Link>
       </p>
     </div>
