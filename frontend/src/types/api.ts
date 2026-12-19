@@ -423,8 +423,92 @@ export interface RaceReplay {
   event_name: string;
   session_name: string;
   total_laps: number;
+  /** Real circuit outline ([x, y] in a unit box, y down), when one is available. */
+  circuit?: { circuit_id: string; name: string; length_m: number | null; outline: [number, number][] } | null;
   drivers: { driver_code: string; team: string | null; laps_completed: number; status: "finished" | "retired"; estimated_laps: number[] }[];
   laps: { lap: number; track_state: TrackState; leader_lap_time_seconds: number; order: ReplayCar[] }[];
   estimated_lap_times: number;
+  notes: string[];
+}
+
+/** GET /trends: how a season's races were run, from recorded laps. */
+export interface SeasonTrends {
+  season: number;
+  races: {
+    round: number | null;
+    event_name: string;
+    event_date: string | null;
+    total_laps: number;
+    classified_drivers: number;
+    stops: Record<"0" | "1" | "2" | "3+", number>;
+    most_common_order: string | null;
+    orders: { order: string; drivers: number }[];
+    median_first_stop_share: number | null;
+    sc_laps: number;
+    vsc_laps: number;
+    red_flag: boolean;
+  }[];
+  summary: {
+    races: number;
+    classified_starts: number;
+    stop_share: Record<string, number>;
+    average_stops: number | null;
+    races_with_safety_car: number;
+    races_with_vsc: number;
+  };
+  tyre_usage: { compound: string; laps: number; share: number }[];
+  teammates: { team: string; driver_a: string; driver_b: string; races: number; a_faster: number; b_faster: number; median_gap_seconds: number }[];
+  notes: string[];
+}
+
+export interface Standing { position: number; code: string; driver: string; team: string | null; points: number; wins: number }
+export interface ConstructorStanding { position: number; team: string; points: number; wins: number }
+
+/** GET /season/review: champions, standings, winners and the points race (results data). */
+export interface SeasonReview {
+  season: number;
+  scheduled_races: number;
+  completed_races: number;
+  complete: boolean;
+  champion: Standing | null;
+  constructors_champion: ConstructorStanding | null;
+  leader: Standing | null;
+  drivers: (Standing & { podiums: number; poles: number; dnfs: number; starts: number; sprint_wins: number; best_finish: number | null })[];
+  constructors: ConstructorStanding[];
+  winners: { round: number; race_name: string; date: string; winner: string; winner_name: string; team: string; podium: string[]; pole: string | null; from_pole: boolean; had_sprint: boolean }[];
+  different_winners: number;
+  progression: { drivers: string[]; names: Record<string, string>; rounds: Record<string, number>[] };
+  source: string;
+  fetched_at: string | null;
+}
+
+export interface CircuitProfile {
+  circuit_id: string;
+  name: string;
+  locality: string | null;
+  country: string | null;
+  length_m: number | null;
+  outline: [number, number][] | null;
+  seasons: number[];
+  last_season: number;
+  races: number;
+  typical_laps: number;
+  average_stops: number | null;
+  one_stop_share: number | null;
+  common_orders: { order: string; drivers: number }[];
+  median_first_stop_share: number | null;
+  safety_car_rate: number;
+  vsc_rate: number;
+  red_flags: number;
+}
+
+/** GET /circuits: a profile of every circuit in the data, plus the next season's calendar if published. */
+export interface CircuitGuide {
+  circuits: CircuitProfile[];
+  next_season: {
+    season: number | null;
+    published: boolean;
+    calendar: { round: number; race_name: string; date: string; circuit_id: string; circuit_name: string | null; has_history: boolean }[];
+  };
   notes: string[];
 }

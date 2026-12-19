@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     sample_data_path: Path = REPO_ROOT / "data" / "sample" / "sample_laps.csv"
 
     artifacts_dir: Path = REPO_ROOT / "ml" / "artifacts"
+    # Results and circuit outlines from ml/scripts/fetch_open_data.py (small, committed).
+    results_path: Path = REPO_ROOT / "data" / "processed" / "results.json"
+    circuits_path: Path = REPO_ROOT / "data" / "processed" / "circuits.json"
     database_url: str = f"sqlite:///{(REPO_ROOT / 'data' / 'apexstrategy.db').as_posix()}"
 
     # Only the local Vite dev/preview servers by default.

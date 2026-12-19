@@ -16,6 +16,9 @@ const ModelEvaluationPage = lazy(() => import("./pages/ModelEvaluationPage").the
 const WelcomePage = lazy(() => import("./pages/WelcomePage").then((m) => ({ default: m.WelcomePage })));
 const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 const ReplayPage = lazy(() => import("./pages/ReplayPage").then((m) => ({ default: m.ReplayPage })));
+const SeasonReviewPage = lazy(() => import("./pages/SeasonReviewPage").then((m) => ({ default: m.SeasonReviewPage })));
+const TrendsPage = lazy(() => import("./pages/TrendsPage").then((m) => ({ default: m.TrendsPage })));
+const CircuitsPage = lazy(() => import("./pages/CircuitsPage").then((m) => ({ default: m.CircuitsPage })));
 const BrandPage = lazy(() => import("./pages/BrandPage").then((m) => ({ default: m.BrandPage })));
 
 export default function App() {
@@ -30,6 +33,9 @@ export default function App() {
               <Route path="replay" element={<ReplayPage />} />
               <Route path="predict" element={<PredictionPage />} />
               <Route path="strategy" element={<StrategyPage />} />
+              <Route path="season" element={<SeasonReviewPage />} />
+              <Route path="trends" element={<TrendsPage />} />
+              <Route path="circuits" element={<CircuitsPage />} />
               <Route path="model" element={<ModelEvaluationPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="welcome" element={<WelcomePage />} />

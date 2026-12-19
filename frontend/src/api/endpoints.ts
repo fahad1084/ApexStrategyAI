@@ -1,4 +1,7 @@
 import type {
+  CircuitGuide,
+  SeasonReview,
+  SeasonTrends,
   CompareRequest,
   DatasetReport,
   DriverComparison,
@@ -35,6 +38,10 @@ export const api = {
     request<{ drivers: DriverInfo[] }>("/drivers", { query: { season, event, session }, signal }),
   laps: (season: number, event: string, session: string, driver: string, signal?: Sig) =>
     request<LapsResponse>("/laps", { query: { season, event, session, driver, limit: 500 }, signal }),
+  trends: (season: number, signal?: Sig) => request<SeasonTrends>("/trends", { query: { season }, signal }),
+  seasonReview: (season: number, signal?: Sig) =>
+    request<SeasonReview>("/season/review", { query: { season }, signal }),
+  circuits: (signal?: Sig) => request<CircuitGuide>("/circuits", { signal }),
   replay: (season: number, event: string, session: string, signal?: Sig) =>
     request<RaceReplay>("/replay", { query: { season, event, session }, signal }),
   compareDrivers: (season: number, event: string, session: string, drivers: string[], reference: string, signal?: Sig) =>

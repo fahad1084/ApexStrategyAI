@@ -328,6 +328,7 @@ def test_cors_allows_only_configured_origin(client: TestClient):
 def test_openapi_lists_versioned_routes(client: TestClient):
     paths = client.get("/openapi.json").json()["paths"]
     for p in ["/health", "/seasons", "/events", "/sessions", "/drivers", "/laps",
-              "/predictions/lap-time", "/strategies/compare", "/strategies/optimise", "/replay", "/strategies",
+              "/predictions/lap-time", "/strategies/compare", "/strategies/optimise", "/replay",
+              "/trends", "/season/review", "/circuits", "/strategies",
               "/strategies/{strategy_id}", "/model/metrics", "/drivers/compare"]:
         assert f"{API}{p}" in paths

@@ -39,7 +39,7 @@ pre { background: var(--sunk); padding: 12px; border-radius: 10px; overflow-x: a
 .brand svg { flex: none; }
 .ctx { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; align-items: end; min-width: 0; }
 .fld { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.tabs { display: flex; gap: 4px; overflow-x: auto; justify-content: safe center; border-bottom: 1px solid var(--line);
+.tabs { display: flex; gap: 4px; overflow-x: auto; overflow-y: hidden; justify-content: safe center; border-bottom: 1px solid var(--line);
   margin-bottom: 20px; scrollbar-width: thin; }
 .tabs a { font: 600 16px var(--display); letter-spacing: .03em; padding: 8px 10px; color: var(--ink2); text-decoration: none;
   white-space: nowrap; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -240,6 +240,26 @@ fieldset.bare > legend { padding: 0; margin-bottom: 8px; }
 .replay-stints .tl-label.me { color: var(--pred); }
 .replay-stints::after { content: ""; position: absolute; top: 0; bottom: 18px; width: 2px; background: var(--accent);
   left: calc(74px + (100% - 74px) * var(--cursor, 0)); pointer-events: none; }
+/* ── Real circuit outlines ────────────────────────────────────────────── */
+.track-map { width: 100%; height: auto; display: block; }
+.track-map-line { fill: none; stroke: var(--line); stroke-width: 0.03; stroke-linejoin: round; }
+.track-map-start { fill: var(--ink); }
+.circuit-thumb { max-height: 170px; }
+.replay-grid .track-map { max-height: 460px; }
+.circuit-thumb .track-map-line { stroke: var(--accent); stroke-width: 0.022; }
+.track-map .car circle { stroke-width: 0.006; }
+.track-map .car text { font-size: 0.045px; }
+.circuit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--gap); }
+.circuit-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; margin: 0; }
+.circuit-stats dt { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ink2); }
+.circuit-stats dd { margin: 2px 0 0; font-size: 14px; }
+.circuit-search { max-width: 360px; }
+/* ── Season charts ────────────────────────────────────────────────────── */
+.tyre-usage { display: flex; flex-direction: column; gap: 10px; }
+.tyre-usage-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 52px; gap: 10px; align-items: center; }
+.tyre-usage-label { font-size: 14px; }
+.tyre-usage-track { height: 14px; background: var(--sunk); border-radius: var(--r-pill); overflow: hidden; }
+.tyre-usage-track i { display: block; height: 100%; border-radius: var(--r-pill); }
 details summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
 details[open] summary { margin-bottom: 6px; }
 .plan-name { display: flex; align-items: center; gap: 8px; }

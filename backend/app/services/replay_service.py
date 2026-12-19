@@ -3,7 +3,7 @@
 The dataset has lap times but no position or timing-loop data, so the order after each lap is
 rebuilt from every driver's cumulative race time (how a lap chart is drawn). A missing lap time
 is filled with the field's median for that lap and flagged as estimated, so one gap does not
-drop a driver from the order. No circuit geometry is available (telemetry is not downloaded).
+drop a driver from the order. The track outline, when available, comes from the open circuit data.
 """
 
 from __future__ import annotations
@@ -12,8 +12,9 @@ import math
 
 import pandas as pd
 
+from app.data.open_data import OpenDataStore
 from app.data.source import RaceDataSource
-from app.domain.exceptions import InsufficientDataError
+from app.domain.exceptions import DataUnavailableError, InsufficientDataError
 
 # FastF1 TrackStatus codes (see app.data.cleaning): strongest state first.
 TRACK_STATES: list[tuple[str, str]] = [("5", "red"), ("4", "sc"), ("6", "vsc"), ("7", "vsc"), ("2", "yellow")]
@@ -35,8 +36,9 @@ def _opt(v: object) -> object:
 
 
 class ReplayService:
-    def __init__(self, source: RaceDataSource) -> None:
+    def __init__(self, source: RaceDataSource, store: OpenDataStore | None = None) -> None:
         self._source = source
+        self._store = store
 
     def replay(self, season: int, event_name: str, session_name: str) -> dict:
         df = self._source.get_laps(season, event_name, session_name).sort_values(["driver_code", "lap_number"])
@@ -122,6 +124,7 @@ class ReplayService:
             "event_name": event_name,
             "session_name": session_name,
             "total_laps": total_laps,
+            "circuit": self._circuit(season, df),
             "drivers": drivers,
             "laps": laps_out,
             "estimated_lap_times": sum(len(e) for e in estimated.values()),
@@ -129,6 +132,20 @@ class ReplayService:
                 "Running order after each lap is rebuilt from cumulative lap times; it can differ from "
                 "official positions when cars are a lap down or times are missing.",
                 "Missing lap times are filled with the field's median for that lap and marked as estimated.",
-                "No circuit geometry is in the dataset: the track view is a schematic, not the real layout.",
+                "The track view uses the circuit's real outline when one is available (otherwise a schematic); "
+                "cars are placed by time gap, and the start line and direction are approximate.",
             ],
         }
+
+    def _circuit(self, season: int, df: pd.DataFrame) -> dict | None:
+        """The circuit outline for this race, or None when open data is missing or has no match."""
+        if self._store is None or df["round"].dropna().empty:
+            return None
+        try:
+            c = self._store.circuit(self._store.circuit_id(season, int(df["round"].dropna().iloc[0])))
+        except DataUnavailableError:
+            return None
+        if c is None or not c.get("outline"):
+            return None
+        return {"circuit_id": c["circuit_id"], "name": c["name"], "length_m": c.get("length_m"),
+                "outline": c["outline"]}

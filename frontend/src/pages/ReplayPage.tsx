@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../api/endpoints";
 import { Card, LapAxis, StintBar, TyreChip } from "../components/Race";
+import { outlineLengths as measureOutline, pointAlong, TrackOutline } from "../components/Track";
 import { EmptyState, ErrorState, LoadingState, Note } from "../components/States";
 import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
@@ -76,6 +77,7 @@ export function ReplayPage() {
   }, [lap, total, playing]);
 
   const stints = useMemo(() => (data ? stintsByDriver(data) : {}), [data]);
+  const outlineLengths = useMemo(() => (data?.circuit ? measureOutline(data.circuit.outline) : null), [data]);
   const current = data?.laps[Math.min(lap, data.laps.length) - 1];
   const retired = data && current
     ? data.drivers.filter((d) => d.status === "retired" && d.laps_completed < current.lap)
@@ -102,26 +104,47 @@ export function ReplayPage() {
           <div className="replay-grid">
             <Card title="Track" provenance="actual"
               actions={<span className={`pill state-${current.track_state}`}>{STATE_LABEL[current.track_state]}</span>}>
-              <svg className="track" viewBox="0 0 400 240" role="img"
-                aria-label={`Schematic track, lap ${current.lap}: ${current.order.slice(0, 3).map((c) => c.driver_code).join(", ")} leading`}>
-                <ellipse cx={CX} cy={CY} rx={RX} ry={RY} className="track-line" />
-                <line x1={CX} y1={CY + RY - 12} x2={CX} y2={CY + RY + 12} className="track-start" />
-                {[...current.order].reverse().map((car) => {
-                  const behind = (car.gap_to_leader_seconds % current.leader_lap_time_seconds) / current.leader_lap_time_seconds;
-                  const p = pointOnTrack(-behind);
-                  const me = car.driver_code === driver;
-                  const top = car.position <= 3;
-                  return (
-                    <g key={car.driver_code} className={`car${me ? " me" : ""}${top ? " top" : ""}`}
-                      style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: motion ? `transform ${Math.min(stepMs, 900)}ms linear` : undefined }}>
-                      <circle r={me ? 7 : 5.5} />
-                      {(me || top) && <text y={-10}>{car.driver_code}</text>}
-                    </g>
-                  );
-                })}
-              </svg>
+              {data.circuit && outlineLengths ? (
+                <TrackOutline outline={data.circuit.outline} className="track"
+                  label={`${data.circuit.name}, lap ${current.lap}: ${current.order.slice(0, 3).map((c) => c.driver_code).join(", ")} leading`}>
+                  {[...current.order].reverse().map((car) => {
+                    const behind = (car.gap_to_leader_seconds % current.leader_lap_time_seconds) / current.leader_lap_time_seconds;
+                    const p = pointAlong(data.circuit!.outline, outlineLengths, -behind);
+                    const me = car.driver_code === driver;
+                    const top = car.position <= 3;
+                    return (
+                      <g key={car.driver_code} className={`car${me ? " me" : ""}${top ? " top" : ""}`}
+                        style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: motion ? `transform ${Math.min(stepMs, 900)}ms linear` : undefined }}>
+                        <circle r={me ? 0.024 : 0.018} />
+                        {(me || top) && <text y={-0.035}>{car.driver_code}</text>}
+                      </g>
+                    );
+                  })}
+                </TrackOutline>
+              ) : (
+                <svg className="track" viewBox="0 0 400 240" role="img"
+                  aria-label={`Schematic track, lap ${current.lap}: ${current.order.slice(0, 3).map((c) => c.driver_code).join(", ")} leading`}>
+                  <ellipse cx={CX} cy={CY} rx={RX} ry={RY} className="track-line" />
+                  <line x1={CX} y1={CY + RY - 12} x2={CX} y2={CY + RY + 12} className="track-start" />
+                  {[...current.order].reverse().map((car) => {
+                    const behind = (car.gap_to_leader_seconds % current.leader_lap_time_seconds) / current.leader_lap_time_seconds;
+                    const p = pointOnTrack(-behind);
+                    const me = car.driver_code === driver;
+                    const top = car.position <= 3;
+                    return (
+                      <g key={car.driver_code} className={`car${me ? " me" : ""}${top ? " top" : ""}`}
+                        style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: motion ? `transform ${Math.min(stepMs, 900)}ms linear` : undefined }}>
+                        <circle r={me ? 7 : 5.5} />
+                        {(me || top) && <text y={-10}>{car.driver_code}</text>}
+                      </g>
+                    );
+                  })}
+                </svg>
+              )}
               <p className="muted small">
-                Schematic, not the real circuit layout. Cars are placed by their time gap to the leader at the end of the lap.
+                {data.circuit
+                  ? `${data.circuit.name}. Cars are placed along the real outline by their time gap to the leader at the end of the lap; the start point and direction are approximate. Outline: bacinger/f1-circuits (MIT).`
+                  : "Schematic, not the real circuit layout. Cars are placed by their time gap to the leader at the end of the lap."}
               </p>
             </Card>
 

@@ -136,11 +136,19 @@ class ReplayDriverOut(BaseModel):
     estimated_laps: list[int]
 
 
+class ReplayCircuitOut(BaseModel):
+    circuit_id: str
+    name: str
+    length_m: float | None
+    outline: list[list[float]]  # [x, y] in a unit box, y down
+
+
 class ReplayResponse(BaseModel):
     season: int
     event_name: str
     session_name: str
     total_laps: int
+    circuit: ReplayCircuitOut | None = None
     drivers: list[ReplayDriverOut]
     laps: list[ReplayLapOut]
     estimated_lap_times: int

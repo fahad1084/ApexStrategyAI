@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from app.core.config import Settings
 from app.data.local_dataset_adapter import LocalDatasetAdapter
+from app.data.open_data import OpenDataStore
 from app.data.source import RaceDataSource
 from app.domain.estimation import LapTimeEstimator
 from app.domain.exceptions import ModelUnavailableError, ValidationError
@@ -16,12 +17,15 @@ from app.ml.model_loader import SETUP_HINT, ModelRegistry
 from app.ml.predictor import KerasLapTimePredictor, LapTimePredictor
 from app.repositories.sqlite_strategy_repository import SqliteStrategyRunRepository
 from app.repositories.strategy_repository import StrategyRunRepository
+from app.services.circuit_service import CircuitService
 from app.services.comparison_service import ComparisonService
 from app.services.metrics_service import MetricsService
 from app.services.prediction_service import PredictionService
 from app.services.race_service import RaceService
 from app.services.replay_service import ReplayService
+from app.services.review_service import ReviewService
 from app.services.strategy_service import StrategyService
+from app.services.trends_service import TrendsService
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +65,9 @@ class Container:
     metrics_service: MetricsService
     comparison_service: ComparisonService
     replay_service: ReplayService
+    trends_service: TrendsService
+    review_service: ReviewService
+    circuit_service: CircuitService
 
 
 def build_container(settings: Settings, *, data_source: RaceDataSource | None = None,
@@ -70,6 +77,8 @@ def build_container(settings: Settings, *, data_source: RaceDataSource | None = 
     source = data_source or select_data_source(settings)
     registry = ModelRegistry(settings.artifacts_dir)
     repo = repository or SqliteStrategyRunRepository(settings.database_url)
+    store = OpenDataStore(settings.results_path, settings.circuits_path)
+    trends = TrendsService(source)
 
     def predictor_factory() -> LapTimePredictor:
         return predictor or KerasLapTimePredictor(registry)
@@ -95,5 +104,8 @@ def build_container(settings: Settings, *, data_source: RaceDataSource | None = 
         metrics_service=MetricsService(
             settings.artifacts_dir, settings.processed_data_path.parent / "dataset_report.json"),
         comparison_service=ComparisonService(source),
-        replay_service=ReplayService(source),
+        replay_service=ReplayService(source, store),
+        trends_service=trends,
+        review_service=ReviewService(store),
+        circuit_service=CircuitService(source, store, trends),
     )

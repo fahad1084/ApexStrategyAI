@@ -15,14 +15,17 @@ const NAV = [
   { to: "/replay", label: "Race replay" },
   { to: "/predict", label: "Lap-time prediction" },
   { to: "/strategy", label: "Strategy simulator" },
+  { to: "/season", label: "Season review" },
+  { to: "/trends", label: "Strategy trends" },
+  { to: "/circuits", label: "Circuit guide" },
   { to: "/model", label: "Model evaluation" },
   { to: "/about", label: "About" },
   { to: "/brand", label: "Brand" },
 ];
 
 // Screens that use the race context selectors; the driver selector is hidden where a page picks drivers itself.
-const NO_CONTEXT = new Set(["/welcome", "/model", "/about", "/brand"]);
-const NO_DRIVER = new Set(["/compare"]);
+const NO_CONTEXT = new Set(["/welcome", "/model", "/about", "/brand", "/circuits"]);
+const NO_DRIVER = new Set(["/compare", "/season", "/trends"]);
 
 function StatusPill() {
   const { data, error, loading } = useApi((s) => api.health(s), []);

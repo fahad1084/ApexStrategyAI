@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -14,6 +15,7 @@ from app.api import (
     routes_metrics,
     routes_predictions,
     routes_races,
+    routes_season,
     routes_strategies,
 )
 from app.core.config import Settings, get_settings
@@ -22,6 +24,14 @@ from app.core.logging import configure_logging
 from app.schemas.common import DISCLAIMER
 
 logger = logging.getLogger(__name__)
+
+
+def _warm_caches(container: Container) -> None:
+    try:
+        container.circuit_service.guide()  # also fills the per-season trends cache
+        logger.info("Season trends and circuit guide cached")
+    except Exception as exc:  # noqa: BLE001 - open data may be missing; the endpoints report it
+        logger.warning("Could not pre-compute season trends / circuit guide: %s", exc)
 
 
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
@@ -35,6 +45,9 @@ def create_app(settings: Settings | None = None, container: Container | None = N
             # Load the Keras model once; failures are recorded, not raised, so the
             # rest of the API stays usable and /health explains what is missing.
             container.registry.load()
+            # Season trends and the circuit guide analyse every race once (~20 s in all); do it in
+            # the background so the API starts immediately and those pages are instant later.
+            threading.Thread(target=_warm_caches, args=(container,), daemon=True, name="warm-caches").start()
         yield
 
     app = FastAPI(
@@ -52,6 +65,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         expose_headers=["X-Request-ID", "Content-Disposition"],
     )
     errors.install(app)
-    for r in (routes_health, routes_comparison, routes_races, routes_predictions, routes_strategies, routes_metrics):
+    for r in (routes_health, routes_comparison, routes_races, routes_season, routes_predictions, routes_strategies,
+              routes_metrics):
         app.include_router(r.router, prefix=settings.api_prefix)
     return app
