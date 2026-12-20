@@ -7,9 +7,10 @@ import { useApi } from "../hooks/useApi";
 import { useRaceSelection } from "../hooks/useRaceSelection";
 import type { RaceReplay, TrackState } from "../types/api";
 import { formatLapTime } from "../utils/format";
-import { prefersReducedMotion } from "../utils/tokens";
+import { clock, lapEndTimes, leaderProgress, median, progressAt, timeForLeaderProgress } from "../utils/replay";
 
-const SPEEDS = [0.5, 1, 2, 4]; // laps per second
+const SPEEDS = [0.1, 0.25, 0.5, 1, 2]; // laps of a typical leader lap per real second
+const DEFAULT_SPEED = 0.25;
 const STATE_LABEL: Record<TrackState, string> = {
   green: "Green flag", yellow: "Yellow flag", vsc: "Virtual safety car", sc: "Safety car", red: "Red flag",
 };
@@ -55,34 +56,66 @@ export function ReplayPage() {
   const replay = useApi((s) => api.replay(season!, event!, session!, s), [season, event, session], ready);
   const data = replay.data && replay.data.season === season && replay.data.event_name === event ? replay.data : null;
 
-  const [lap, setLap] = useState(1);
+  // Race clock in seconds since the start; every car's position is derived from it.
+  const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const motion = !prefersReducedMotion();
+  const [speed, setSpeed] = useState(DEFAULT_SPEED);
 
-  // New race: back to lap 1, paused.
+  // New race: back to the start, paused.
   useEffect(() => {
-    setLap(1);
+    setT(0);
     setPlaying(false);
   }, [season, event, session]);
 
   const total = data?.total_laps ?? 0;
+  const ends = useMemo(() => (data ? lapEndTimes(data) : {}), [data]);
+  const timelines = useMemo(() => Object.values(ends), [ends]);
+  const raceEnd = useMemo(() => timelines.reduce((m, e) => Math.max(m, e[e.length - 1]), 0), [timelines]);
+  const refLap = useMemo(() => (data ? median(data.laps.map((l) => l.leader_lap_time_seconds)) : 90), [data]);
+
+  // Smooth playback: advance the race clock every animation frame.
   useEffect(() => {
-    if (!playing || !total) return;
-    const id = setInterval(() => setLap((l) => (l >= total ? l : l + 1)), 1000 / speed);
-    return () => clearInterval(id);
-  }, [playing, speed, total]);
+    if (!playing || raceEnd <= 0) return;
+    const rate = refLap * speed; // race seconds per real second
+    let last = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const dt = Math.min((now - last) / 1000, 0.25); // ignore long pauses (hidden tab)
+      last = now;
+      setT((prev) => Math.min(raceEnd, prev + dt * rate));
+      frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [playing, speed, refLap, raceEnd]);
   useEffect(() => {
-    if (playing && lap >= total) setPlaying(false);
-  }, [lap, total, playing]);
+    if (playing && t >= raceEnd) setPlaying(false);
+  }, [t, raceEnd, playing]);
 
   const stints = useMemo(() => (data ? stintsByDriver(data) : {}), [data]);
   const outlineLengths = useMemo(() => (data?.circuit ? measureOutline(data.circuit.outline) : null), [data]);
-  const current = data?.laps[Math.min(lap, data.laps.length) - 1];
+
+  const leader = leaderProgress(timelines, t);
+  // Lap the leader is driving; on the line itself it still counts as the lap just finished.
+  const onLap = Math.min(Math.max(Math.ceil(leader - 1e-6), 1), total || 1);
+  const completed = Math.min(Math.max(Math.floor(leader), 1), data?.laps.length || 1); // last finished lap
+  const current = data?.laps[completed - 1];
+  const live = data?.laps[Math.min(onLap, data.laps.length) - 1] ?? current;
   const retired = data && current
     ? data.drivers.filter((d) => d.status === "retired" && d.laps_completed < current.lap)
     : [];
-  const stepMs = 1000 / speed;
+
+  // Cars on track now: retired cars leave after their last lap; finishers park on the line.
+  const cars = data
+    ? data.drivers
+      .filter((d) => (ends[d.driver_code]?.length ?? 0) > 1)
+      .map((d) => {
+        const e = ends[d.driver_code];
+        const gone = d.status === "retired" && t > e[e.length - 1];
+        return { code: d.driver_code, progress: progressAt(e, t), gone };
+      })
+      .filter((c) => !c.gone)
+      .sort((a, b) => a.progress - b.progress) // leaders drawn last, on top
+    : [];
+  const topThree = new Set(cars.slice(-3).map((c) => c.code));
 
   return (
     <div className="page enter">
@@ -90,7 +123,8 @@ export function ReplayPage() {
         <div>
           <h1>Race replay</h1>
           <p className="lead">
-            The running order after every lap, rebuilt from the recorded lap times. Press play or drag the lap slider.
+            Every car moves round the circuit on its own recorded lap times, with the running order after each lap.
+            Press play or drag the race slider.
           </p>
         </div>
       </div>
@@ -99,43 +133,39 @@ export function ReplayPage() {
       {replay.loading && !data && <LoadingState label="Rebuilding the running order…" skeleton={3} />}
       {replay.error && <ErrorState error={replay.error} onRetry={replay.reload} />}
 
-      {data && current && (
+      {data && current && live && (
         <>
           <div className="replay-grid">
             <Card title="Track" provenance="actual"
-              actions={<span className={`pill state-${current.track_state}`}>{STATE_LABEL[current.track_state]}</span>}>
+              actions={<span className={`pill state-${live.track_state}`}>{STATE_LABEL[live.track_state]}</span>}>
               {data.circuit && outlineLengths ? (
                 <TrackOutline outline={data.circuit.outline} className="track"
-                  label={`${data.circuit.name}, lap ${current.lap}: ${current.order.slice(0, 3).map((c) => c.driver_code).join(", ")} leading`}>
-                  {[...current.order].reverse().map((car) => {
-                    const behind = (car.gap_to_leader_seconds % current.leader_lap_time_seconds) / current.leader_lap_time_seconds;
-                    const p = pointAlong(data.circuit!.outline, outlineLengths, -behind);
-                    const me = car.driver_code === driver;
-                    const top = car.position <= 3;
+                  label={`${data.circuit.name}, lap ${onLap}: ${[...topThree].reverse().join(", ")} leading`}>
+                  {cars.map((car) => {
+                    const p = pointAlong(data.circuit!.outline, outlineLengths, car.progress);
+                    const me = car.code === driver;
                     return (
-                      <g key={car.driver_code} className={`car${me ? " me" : ""}${top ? " top" : ""}`}
-                        style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: motion ? `transform ${Math.min(stepMs, 900)}ms linear` : undefined }}>
+                      <g key={car.code} data-driver={car.code} className={`car${me ? " me" : ""}${topThree.has(car.code) ? " top" : ""}`}
+                        transform={`translate(${p.x.toFixed(4)} ${p.y.toFixed(4)})`}>
                         <circle r={me ? 0.024 : 0.018} />
-                        {(me || top) && <text y={-0.035}>{car.driver_code}</text>}
+                        {(me || topThree.has(car.code)) && <text y={-0.035}>{car.code}</text>}
                       </g>
                     );
                   })}
                 </TrackOutline>
               ) : (
                 <svg className="track" viewBox="0 0 400 240" role="img"
-                  aria-label={`Schematic track, lap ${current.lap}: ${current.order.slice(0, 3).map((c) => c.driver_code).join(", ")} leading`}>
+                  aria-label={`Schematic track, lap ${onLap}: ${[...topThree].reverse().join(", ")} leading`}>
                   <ellipse cx={CX} cy={CY} rx={RX} ry={RY} className="track-line" />
                   <line x1={CX} y1={CY + RY - 12} x2={CX} y2={CY + RY + 12} className="track-start" />
-                  {[...current.order].reverse().map((car) => {
-                    const behind = (car.gap_to_leader_seconds % current.leader_lap_time_seconds) / current.leader_lap_time_seconds;
-                    const p = pointOnTrack(-behind);
-                    const me = car.driver_code === driver;
-                    const top = car.position <= 3;
+                  {cars.map((car) => {
+                    const p = pointOnTrack(car.progress);
+                    const me = car.code === driver;
                     return (
-                      <g key={car.driver_code} className={`car${me ? " me" : ""}${top ? " top" : ""}`}
-                        style={{ transform: `translate(${p.x}px, ${p.y}px)`, transition: motion ? `transform ${Math.min(stepMs, 900)}ms linear` : undefined }}>
+                      <g key={car.code} data-driver={car.code} className={`car${me ? " me" : ""}${topThree.has(car.code) ? " top" : ""}`}
+                        transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`}>
                         <circle r={me ? 7 : 5.5} />
-                        {(me || top) && <text y={-10}>{car.driver_code}</text>}
+                        {(me || topThree.has(car.code)) && <text y={-10}>{car.code}</text>}
                       </g>
                     );
                   })}
@@ -143,18 +173,18 @@ export function ReplayPage() {
               )}
               <p className="muted small">
                 {data.circuit
-                  ? `${data.circuit.name}. Cars are placed along the real outline by their time gap to the leader at the end of the lap; the start point and direction are approximate. Outline: bacinger/f1-circuits (MIT).`
-                  : "Schematic, not the real circuit layout. Cars are placed by their time gap to the leader at the end of the lap."}
+                  ? `${data.circuit.name}. Each car moves along the real outline on its own recorded lap times (position within a lap is interpolated, so pit stops show as a slower lap); the start point and direction are approximate. Outline: bacinger/f1-circuits (MIT).`
+                  : "Schematic, not the real circuit layout. Each car moves on its own recorded lap times."}
               </p>
             </Card>
 
             <Card title={`Running order · lap ${current.lap}/${data.total_laps}`} provenance="actual">
               <div className="row replay-controls">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => {
-                  if (!playing && lap >= total) setLap(1);
+                  if (!playing && t >= raceEnd) setT(0);
                   setPlaying((p) => !p);
                 }}>
-                  {playing ? "Pause" : lap >= total ? "Replay" : "Play"}
+                  {playing ? "Pause" : t >= raceEnd ? "Replay" : "Play"}
                 </button>
                 <label className="check">
                   <span>Speed</span>
@@ -162,7 +192,7 @@ export function ReplayPage() {
                     {SPEEDS.map((s) => <option key={s} value={s}>{s} lap{s === 1 ? "" : "s"}/s</option>)}
                   </select>
                 </label>
-                <span className="mono small muted">Leader lap {formatLapTime(current.leader_lap_time_seconds)}</span>
+                <span className="mono small muted">Race time {clock(t)} · leader lap {formatLapTime(current.leader_lap_time_seconds)}</span>
               </div>
               <div className="tw tall">
                 <table>
@@ -200,9 +230,12 @@ export function ReplayPage() {
 
           <Card title="Lap axis" provenance="actual">
             <label>
-              <span>Lap {current.lap}</span>
-              <input type="range" min={1} max={data.total_laps} value={lap}
-                onChange={(e) => { setPlaying(false); setLap(Number(e.target.value)); }} aria-label="Replay lap" />
+              <span>Lap {onLap}/{data.total_laps} · race time {clock(t)}</span>
+              <input type="range" min={0} max={total} step={0.01} value={Math.min(leader, total)}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setT(timeForLeaderProgress(timelines, raceEnd, Number(e.target.value)));
+                }} aria-label="Replay lap" />
             </label>
             <div className="statebar" role="img" aria-label="Neutralised laps">
               {data.laps.filter((l) => l.track_state !== "green").map((l) => (
@@ -210,7 +243,7 @@ export function ReplayPage() {
                   style={{ left: `${((l.lap - 1) / data.total_laps) * 100}%`, width: `${100 / data.total_laps}%` }} />
               ))}
             </div>
-            <div className="replay-stints" style={{ ["--cursor" as string]: String((current.lap - 0.5) / data.total_laps) }}>
+            <div className="replay-stints" style={{ ["--cursor" as string]: String(Math.min(leader, total) / data.total_laps) }}>
               {data.drivers.map((d) => (
                 <div key={d.driver_code} className="tl">
                   <span className={`tl-label${d.driver_code === driver ? " me" : ""}`}>{d.driver_code}</span>

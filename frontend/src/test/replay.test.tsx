@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RaceSelectionProvider } from "../hooks/useRaceSelection";
 import { ReplayPage } from "../pages/ReplayPage";
 import type { RaceReplay, ReplayCar } from "../types/api";
+import { lapEndTimes, progressAt, timeForLeaderProgress } from "../utils/replay";
 
-function car(code: string, position: number, gap: number, extra: Partial<ReplayCar> = {}): ReplayCar {
+function car(code: string, position: number, cumulative: number, gap: number, extra: Partial<ReplayCar> = {}): ReplayCar {
   return {
-    driver_code: code, position, cumulative_seconds: 90 + gap, gap_to_leader_seconds: gap,
+    driver_code: code, position, cumulative_seconds: cumulative, gap_to_leader_seconds: gap,
     interval_seconds: position === 1 ? null : 1, lap_time_seconds: 90, lap_time_estimated: false,
     compound: "MEDIUM", tyre_life: 2, pit_in: false, pit_out: false, ...extra,
   };
@@ -21,11 +22,12 @@ const REPLAY: RaceReplay = {
     { driver_code: "ALO", team: "Aston Martin", laps_completed: 1, status: "retired", estimated_laps: [] },
   ],
   laps: [
-    { lap: 1, track_state: "green", leader_lap_time_seconds: 95, order: [car("VER", 1, 0), car("ALO", 2, 0.8), car("HAM", 3, 1.5)] },
+    { lap: 1, track_state: "green", leader_lap_time_seconds: 95,
+      order: [car("VER", 1, 95, 0), car("ALO", 2, 95.8, 0.8), car("HAM", 3, 96.5, 1.5)] },
     { lap: 2, track_state: "sc", leader_lap_time_seconds: 120,
-      order: [car("VER", 1, 0, { pit_in: true }), car("HAM", 2, 2.1, { lap_time_estimated: true })] },
+      order: [car("VER", 1, 215, 0, { pit_in: true }), car("HAM", 2, 217.1, 2.1, { lap_time_estimated: true })] },
     { lap: 3, track_state: "green", leader_lap_time_seconds: 92,
-      order: [car("HAM", 1, 0), car("VER", 2, 4.25, { compound: "HARD", pit_out: true, tyre_life: 1 })] },
+      order: [car("HAM", 1, 307, 0), car("VER", 2, 311.25, 4.25, { compound: "HARD", pit_out: true, tyre_life: 1 })] },
   ],
   estimated_lap_times: 1,
   notes: ["No circuit geometry is in the dataset: the track view is a schematic, not the real layout."],
@@ -80,5 +82,49 @@ describe("ReplayPage", () => {
     expect(within(rows[0]).getAllByRole("cell")[1].textContent).toBe("HAM");
     expect(within(rows[1]).getByText("+4.250")).toBeInTheDocument();
     expect(screen.getAllByText(/schematic, not the real/i).length).toBeGreaterThan(0);
+  });
+
+  it("moves cars on their own lap times and takes retired cars off the track", async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/replay"]}>
+        <RaceSelectionProvider>
+          <ReplayPage />
+        </RaceSelectionProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("Running order · lap 1/3");
+    const drawn = () => Array.from(container.querySelectorAll("g.car")).map((g) => g.getAttribute("data-driver"));
+    const where = (code: string) => container.querySelector(`g.car[data-driver="${code}"]`)!.getAttribute("transform");
+    expect(drawn().sort()).toEqual(["ALO", "HAM", "VER"]); // all on the grid at the start
+
+    const slider = screen.getByRole("slider", { name: "Replay lap" });
+    fireEvent.change(slider, { target: { value: "1.5" } });
+    const halfway = where("VER");
+    expect(screen.getByText(/Lap 2\/3/)).toBeInTheDocument();
+    fireEvent.change(slider, { target: { value: "1.75" } });
+    expect(where("VER")).not.toBe(halfway); // the leader drives round the track
+    expect(drawn()).not.toContain("ALO"); // retired after lap 1
+  });
+});
+
+describe("replay race clock", () => {
+  const ends = lapEndTimes(REPLAY);
+
+  it("builds each driver's lap end times from the cumulative times", () => {
+    expect(ends.VER).toEqual([0, 95, 215, 311.25]);
+    expect(ends.ALO).toEqual([0, 95.8]);
+  });
+
+  it("interpolates progress within a lap and stops at the last lap", () => {
+    expect(progressAt(ends.VER, 0)).toBe(0);
+    expect(progressAt(ends.VER, 47.5)).toBeCloseTo(0.5);
+    expect(progressAt(ends.VER, 155)).toBeCloseTo(1.5);
+    expect(progressAt(ends.VER, 1000)).toBe(3);
+  });
+
+  it("finds the race time at which the leader reaches a lap", () => {
+    const timelines = Object.values(ends);
+    expect(timeForLeaderProgress(timelines, 311.25, 2)).toBeCloseTo(215, 3); // VER finishes lap 2 first
+    expect(timeForLeaderProgress(timelines, 311.25, 3)).toBeCloseTo(307, 3); // HAM finishes first
   });
 });
