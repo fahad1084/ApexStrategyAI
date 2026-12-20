@@ -86,9 +86,11 @@ The processed dataset can be rebuilt from scratch (network needed once; afterwar
 ### Results and circuit outlines (free, no account)
 ```bash
 .venv/Scripts/python ml/scripts/fetch_open_data.py            # default: seasons 2020-2026
+.venv/Scripts/python ml/scripts/orient_circuits.py            # start/finish line + racing direction
 ```
 - Race and sprint results, final standings and the next season's calendar from the [Jolpica F1 API](https://api.jolpi.ca/ergast/) (the community successor of Ergast) → `data/processed/results.json` (~570 KB, committed). This covers every 2026 round, including those missing from the lap data.
-- Circuit outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by the circuit's coordinates → `data/processed/circuits.json` (~70 KB, committed). The start/finish point and direction of travel are approximate.
+- Circuit outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by the circuit's coordinates → `data/processed/circuits.json` (~70 KB, committed).
+- `orient_circuits.py` puts each outline in racing direction, starting at the start/finish line. It fits the track as driven on a lap (MultiViewer circuit API, the source FastF1 uses for track maps; rotation, scale and mirroring) onto the outline and reorders the outline's points; it stores no MultiViewer coordinates. 30 of 32 circuits are oriented (fit within ~1 % of the circuit's size, every numbered corner in order); Sepang and Madring have no MultiViewer track and stay approximate. Running it again changes nothing.
 - Polite by default (1.5 s between requests) and backs off on HTTP 429. Re-run it once the next season's calendar is published; the circuit guide then follows that calendar.
 
 Per-season coverage, rules and schema: [docs/DATASET.md](docs/DATASET.md).
@@ -229,7 +231,7 @@ A clean clone therefore runs on the full dataset (`laps.csv.gz`) with the commit
 
 ## 9. Limitations
 - No traffic, overtaking, weather changes, damage or team orders in the simulator. A safety car can be added as a what-if scenario (slower laps and a cheaper stop inside the window); bunching of the field and track position are not modelled.
-- Race replay rebuilds the running order from cumulative lap times (no position or GPS data). It draws the real circuit outline, but cars are placed by time gap, not GPS position, and the start line and direction are approximate.
+- Race replay rebuilds the running order from cumulative lap times (no position or GPS data). Cars move along the real circuit outline on their own lap times, from the real start/finish line in the racing direction (30 of 32 circuits), but within a lap their position is interpolated, not GPS.
 - 2026 lap data stops at round 17, so the 2026 model test set, strategy trends and replay cover rounds 1–17 only; season review covers all 23 rounds from results data.
 - The 2026 test set covers rounds 1–17 of a new regulation era; one partial season of a new era is limited evidence.
 - The expanded model's improvement over the original is small (≈ 2 % MAE); on RMSE it ties gradient boosting.
@@ -254,7 +256,7 @@ A clean clone therefore runs on the full dataset (`laps.csv.gz`) with the commit
 | TensorFlow warns about GPU on Windows | Expected; CPU is sufficient for this model. |
 
 ## 11. Data source and attribution
-Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility. Race results, standings and calendars come from the [Jolpica F1 API](https://api.jolpi.ca/ergast/). Circuit outlines come from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT licence.
+Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility. Race results, standings and calendars come from the [Jolpica F1 API](https://api.jolpi.ca/ergast/). Circuit outlines come from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT licence; their start/finish line and racing direction are fitted from the [MultiViewer](https://multiviewer.app/) circuit API.
 
 ## 12. Licence
 The source code is released under the [MIT licence](LICENSE). The licence covers the code only: the timing data, results and circuit outlines described in §11 belong to their owners and keep their own terms.

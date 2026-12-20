@@ -132,8 +132,8 @@ class ReplayService:
                 "Running order after each lap is rebuilt from cumulative lap times; it can differ from "
                 "official positions when cars are a lap down or times are missing.",
                 "Missing lap times are filled with the field's median for that lap and marked as estimated.",
-                "The track view uses the circuit's real outline when one is available (otherwise a schematic); "
-                "cars are placed by time gap, and the start line and direction are approximate.",
+                "The track view uses the circuit's real outline when one is available (otherwise a schematic). "
+                "Each car moves along it on its own lap times; within a lap its position is interpolated.",
             ],
         }
 
@@ -148,4 +148,4 @@ class ReplayService:
         if c is None or not c.get("outline"):
             return None
         return {"circuit_id": c["circuit_id"], "name": c["name"], "length_m": c.get("length_m"),
-                "outline": c["outline"]}
+                "outline": c["outline"], "oriented": bool(c.get("oriented"))}

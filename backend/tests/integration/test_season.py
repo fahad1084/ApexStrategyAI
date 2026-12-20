@@ -79,6 +79,8 @@ def test_replay_includes_the_real_circuit_outline(client: TestClient):
     body = client.get(f"{API}/replay", params={"season": 2023, "event": "Bahrain Grand Prix"}).json()
     assert body["circuit"]["circuit_id"] == "bahrain"
     assert len(body["circuit"]["outline"]) > 20
+    # The committed outline starts on the start/finish line and runs in racing direction.
+    assert body["circuit"]["oriented"] is True
 
 
 def test_replay_without_circuit_data_falls_back(tmp_path: Path, artifacts_with_metrics: Path, fake_predictor):

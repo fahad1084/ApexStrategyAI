@@ -354,12 +354,13 @@ everything runs offline.
 
 ```bash
 .venv/Scripts/python ml/scripts/fetch_open_data.py
+.venv/Scripts/python ml/scripts/orient_circuits.py
 ```
 
 | Fact | Detail |
 |---|---|
 | Results | Race and sprint results, final standings and the next season's calendar from the [Jolpica F1 API](https://api.jolpi.ca/ergast/), for 2020–2026 (all 154 races) → `data/processed/results.json` |
-| Circuits | Outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by location → `data/processed/circuits.json` |
+| Circuits | Outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by location → `data/processed/circuits.json`. `orient_circuits.py` then starts each outline at the start/finish line and puts it in racing direction, fitted from the MultiViewer circuit API (30 of 32 circuits) |
 | Time | A few minutes; it waits 1.5 s between requests and backs off if rate-limited |
 | When to re-run | When the next season's calendar is published, or to refresh results |
 
@@ -658,7 +659,7 @@ data, the full dataset compressed (`data/processed/laps.csv.gz`), the dataset re
 ## 18. Limitations
 
 - The simulator ignores traffic, overtaking, weather changes, damage and team orders. A safety car is only an optional what-if scenario: its laps run 40 % slower and a stop inside it costs less, but the field bunching up and track position are not modelled.
-- Race replay rebuilds the order from cumulative lap times (there is no position or GPS data) and fills the 1.8 % of missing lap times with the field median. It draws the real circuit outline, but cars are placed by time gap, not GPS position, and the start line and direction are approximate.
+- Race replay rebuilds the order from cumulative lap times (there is no position or GPS data) and fills the 1.8 % of missing lap times with the field median. Cars move along the real circuit outline on their own lap times, from the real start/finish line in the racing direction (30 of 32 circuits), but within a lap their position is interpolated, not GPS.
 - 2026 lap data stops at round 17 (F1TV login required for later rounds), so trends, replay and the model's test set cover rounds 1–17; the season review covers all 23 rounds from results data.
 - "Best plan" means best among the simulated candidates under the stated assumptions, never truly optimal.
 - 2026 is a new regulation era and the test set covers 17 of its 23 races, so the results are limited evidence.

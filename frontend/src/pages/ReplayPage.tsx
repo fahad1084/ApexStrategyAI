@@ -173,7 +173,9 @@ export function ReplayPage() {
               )}
               <p className="muted small">
                 {data.circuit
-                  ? `${data.circuit.name}. Each car moves along the real outline on its own recorded lap times (position within a lap is interpolated, so pit stops show as a slower lap); the start point and direction are approximate. Outline: bacinger/f1-circuits (MIT).`
+                  ? `${data.circuit.name}. Each car moves along the real outline on its own recorded lap times (position within a lap is interpolated, so pit stops show as a slower lap). ${data.circuit.oriented
+                    ? "Cars start at the start/finish line (white dot) and run in the real racing direction, taken from the track as driven on a lap (MultiViewer circuit data)."
+                    : "The start point and direction are approximate for this circuit."} Outline: bacinger/f1-circuits (MIT).`
                   : "Schematic, not the real circuit layout. Each car moves on its own recorded lap times."}
               </p>
             </Card>

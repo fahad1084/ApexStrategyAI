@@ -424,7 +424,8 @@ export interface RaceReplay {
   session_name: string;
   total_laps: number;
   /** Real circuit outline ([x, y] in a unit box, y down), when one is available. */
-  circuit?: { circuit_id: string; name: string; length_m: number | null; outline: [number, number][] } | null;
+  /** `oriented`: the outline starts at the start/finish line and runs in racing direction. */
+  circuit?: { circuit_id: string; name: string; length_m: number | null; outline: [number, number][]; oriented?: boolean } | null;
   drivers: { driver_code: string; team: string | null; laps_completed: number; status: "finished" | "retired"; estimated_laps: number[] }[];
   laps: { lap: number; track_state: TrackState; leader_lap_time_seconds: number; order: ReplayCar[] }[];
   estimated_lap_times: number;

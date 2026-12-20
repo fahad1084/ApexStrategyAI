@@ -141,6 +141,9 @@ class ReplayCircuitOut(BaseModel):
     name: str
     length_m: float | None
     outline: list[list[float]]  # [x, y] in a unit box, y down
+    # True when the outline starts at the start/finish line and runs in racing direction
+    # (fitted by ml/scripts/orient_circuits.py); otherwise both are approximate.
+    oriented: bool = False
 
 
 class ReplayResponse(BaseModel):
