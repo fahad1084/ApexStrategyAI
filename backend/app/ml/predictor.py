@@ -1,4 +1,4 @@
-"""Lap-time predictor port and its Keras implementation."""
+"""Lap-time predictor port and its GRU implementation (ONNX Runtime or Keras)."""
 
 from __future__ import annotations
 
@@ -23,7 +23,9 @@ class LapTimePredictor(Protocol):
 
 
 class KerasLapTimePredictor:
-    """Wraps the trained GRU. Raises ModelUnavailableError if artifacts are missing."""
+    """Wraps the trained GRU, served with ONNX Runtime or Keras (see model_loader).
+
+    Raises ModelUnavailableError if artifacts are missing."""
 
     def __init__(self, registry: ModelRegistry) -> None:
         self._registry = registry

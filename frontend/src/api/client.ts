@@ -1,5 +1,6 @@
 import type { ApiErrorBody } from "../types/api";
 
+/** Absolute (separate API host) or relative to this site (e.g. "/api/v1" when UI and API share a domain). */
 export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "http://localhost:8000/api/v1";
 
@@ -28,7 +29,8 @@ export class ApiError extends Error {
 type Query = Record<string, string | number | boolean | undefined | null>;
 
 function buildUrl(path: string, query?: Query): string {
-  const url = new URL(API_BASE_URL.replace(/\/$/, "") + path);
+  // The second argument only applies to a relative API_BASE_URL.
+  const url = new URL(API_BASE_URL.replace(/\/$/, "") + path, window.location.origin);
   for (const [k, v] of Object.entries(query ?? {})) {
     if (v !== undefined && v !== null && v !== "") url.searchParams.set(k, String(v));
   }

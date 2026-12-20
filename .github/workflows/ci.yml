@@ -25,16 +25,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Lint (ruff)
         working-directory: backend
-        run: ruff check --config pyproject.toml . ../ml
+        run: ruff check --config pyproject.toml . ../ml ../api
 
-      - name: Test (pytest, incl. real-model smoke test)
+      - name: Test (pytest, incl. real-model and ONNX parity tests)
         working-directory: backend
         run: pytest
 

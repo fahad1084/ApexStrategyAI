@@ -9,7 +9,7 @@ A web app that lets you explore historical F1 lap data, compare 2–4 drivers in
 | | |
 |---|---|
 | Backend | Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 / SQLite |
-| Deep learning | TensorFlow 2.21 / Keras 3 (GRU), scikit-learn baselines |
+| Deep learning | TensorFlow 2.21 / Keras 3 (GRU), scikit-learn baselines; served with ONNX Runtime |
 | Data | FastF1 — 148 races 2020 to 2026 round 17 (163,017 laps), cached locally · Jolpica F1 API — results 2020–2026 (all 154 races) · bacinger/f1-circuits — 32 circuit outlines |
 | Frontend | React 19 · TypeScript · Vite · Recharts |
 
@@ -52,9 +52,11 @@ cd ApexStrategyAI
 ```
 From the repository root:
 ```bash
-python -m uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+python -m uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
 ```
-or, with the venv's own pip: `.venv/Scripts/python -m pip install -r requirements.txt` (macOS/Linux: `.venv/bin/python`).
+or, with the venv's own pip: `.venv/Scripts/python -m pip install -r requirements-dev.txt` (macOS/Linux: `.venv/bin/python`).
+
+`requirements-dev.txt` is everything (training, tests, tooling). `requirements.txt` holds only what the API needs at run time: it serves the model with ONNX Runtime, so deployments install no TensorFlow.
 
 ```bash
 cd frontend
@@ -94,15 +96,18 @@ Per-season coverage, rules and schema: [docs/DATASET.md](docs/DATASET.md).
 # like-for-like: score the currently deployed model on the candidate's test races
 .venv/Scripts/python ml/scripts/evaluate_model.py --artifacts ml/artifacts --split ml/artifacts_candidate/split.json     --output-dir ml/eval_current_on_candidate --results-dir docs/results/current_on_candidate
 .venv/Scripts/python ml/scripts/compare_models.py --expanded ml/artifacts_candidate     --original-eval ml/eval_current_on_candidate --out docs/results/candidate_comparison.json
+# after promoting a model to ml/artifacts/: export it for the API (checks ONNX = Keras outputs)
+.venv/Scripts/python ml/scripts/export_onnx.py
 ```
 - New models are trained into a separate folder and only copied to `ml/artifacts/` after the comparison supports it.
+- The API serves `model.onnx` with ONNX Runtime (no TensorFlow needed to run it); `export_onnx.py` writes it from `model.keras` and fails if the two disagree by more than 1e-4. A test (`test_onnx_model_matches_keras_model`) checks the same on real laps.
 - Split: whole races, chronological (train < validation < test). `compare_models.py` checks disjointness, ordering and that no test race was used in training; it exits non-zero if a leakage check fails.
-- Artifacts: `model.keras`, `preprocessing.json` (feature order + scaler fitted on train), `metadata.json` (version, races, split rule, hyperparameters), `history.json`, `split.json`, `degradation.json`, `baseline_gbr.joblib`, then `metrics.json` and `test_predictions.csv`.
+- Artifacts: `model.keras` (+ `model.onnx` for serving), `preprocessing.json` (feature order + scaler fitted on train), `metadata.json` (version, races, split rule, hyperparameters), `history.json`, `split.json`, `degradation.json`, `baseline_gbr.joblib`, then `metrics.json` and `test_predictions.csv`.
 - Plots: `docs/results/*.png` (current model); `docs/results/original_17race/` and `docs/results/original_on_2026/` keep the original model's plots.
 - Training on 84k sequences takes ~6 minutes on a laptop CPU (27 epochs, ~10 s/epoch, early stopping).
 
 ## 4. Running the app
-Terminal 1 — API (loads the model once at start-up, ~20–30 s):
+Terminal 1 — API (loads the dataset and model once at start-up):
 ```bash
 cd backend
 ../.venv/Scripts/python -m uvicorn app.main:app --port 8000
@@ -124,8 +129,8 @@ docker compose up --build
 Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API image contains the committed model and sample data, plus `data/processed/laps.csv` if it exists when you build; saved strategy runs live in the `apex-db` volume. To point the UI at another API, rebuild the web image with `--build-arg VITE_API_BASE_URL=https://your-api/api/v1` and set `APEX_CORS_ORIGINS` on the API to the UI's address.
 
 ### Deployment
-- **API → Hugging Face Space (Docker).** On every push to `main`, CI publishes the tested API image to `ghcr.io/fahad1084/apexstrategy-api`. The Space ([deploy/huggingface-space/](deploy/huggingface-space/)) builds from that image and adds the full `laps.csv`. Set the Space variable `APEX_CORS_ORIGINS` to the UI's address, e.g. `["https://your-ui.vercel.app"]`. To pick up a new image, restart the Space with *Factory rebuild*.
-- **UI → Vercel.** Import the repository with root directory `frontend` and set `VITE_API_BASE_URL` to `https://<space-host>.hf.space/api/v1`. [frontend/vercel.json](frontend/vercel.json) adds the client-side route fallback, caching and security headers.
+- **Vercel (UI + API on one domain, free Hobby plan).** Import the repository with the root directory left at the repository root; [vercel.json](vercel.json) does the rest. It builds the UI with `VITE_API_BASE_URL=/api/v1`, serves `frontend/dist`, and sends `/api/*`, `/docs` and `/openapi.json` to [api/index.py](api/index.py), a Python function running the FastAPI app with `requirements.txt` only (~280 MB installed, inside Vercel's 500 MB limit for Python). No CORS setup is needed because the UI and API share the domain. Saved strategy runs live in SQLite under `/tmp` of one function instance, so they are short-lived there.
+- **Any Docker host.** On every push to `main`, CI publishes the tested API image (~560 MB, ~100 MB of memory at rest) to `ghcr.io/fahad1084/apexstrategy-api`. Run it with port `8000`, health check `/api/v1/health` and `APEX_CORS_ORIGINS` set to the UI's address, e.g. `["https://your-ui.example"]`; build the UI with `VITE_API_BASE_URL` pointing at it. [deploy/huggingface-space/](deploy/huggingface-space/) is a ready Hugging Face Space (Docker Spaces need a PRO plan) that also adds the full `laps.csv` if you upload it.
 
 ### Offline demo
 Everything runs without network once `data/processed/laps.csv` and `ml/artifacts/` exist. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
@@ -206,14 +211,15 @@ data/               sample/ (committed) · processed/ (report, results.json, cir
 docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · DEMO_SCRIPT
                     architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
 .github/workflows/  ci.yml (lint, tests, build, Docker images)
-backend/Dockerfile · frontend/Dockerfile + nginx.conf + vercel.json · docker-compose.yml
-deploy/huggingface-space/   Dockerfile + README for the Hugging Face Space (API hosting)
+backend/Dockerfile · frontend/Dockerfile + nginx.conf · docker-compose.yml
+api/index.py · vercel.json        Vercel deployment (UI + API as a Python function)
+deploy/huggingface-space/         Dockerfile + README for an optional Hugging Face Space (API hosting)
 ```
 
 ## 8. Repository contents
 Source code: [github.com/fahad1084/ApexStrategyAI](https://github.com/fahad1084/ApexStrategyAI) (branch `main`).
 
-**Tracked:** source, `requirements.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, `results.json` and `circuits.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
+**Tracked:** source, `requirements.txt` + `requirements-dev.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, `results.json` and `circuits.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, `model.onnx` 39 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
 **Ignored** (see `.gitignore`): `.venv/`, `node_modules/`, build output, `data/cache/` (FastF1 raw cache), `data/interim/`, `data/processed/*.csv`, `data/expanded/`, SQLite `*.db`, pickled `*.joblib` baselines (regenerated by `train_model.py`), candidate artifact folders (`ml/artifacts_*/`, `ml/eval_*/`), logs, `.env*` (except `.env.example`), editor/OS files.
 
 A clean clone therefore runs on the bundled sample data with the committed model; run the data steps in §2 to rebuild the full dataset. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
@@ -225,7 +231,7 @@ A clean clone therefore runs on the bundled sample data with the committed model
 - The 2026 test set covers rounds 1–17 of a new regulation era; one partial season of a new era is limited evidence.
 - The expanded model's improvement over the original is small (≈ 2 % MAE); on RMSE it ties gradient boosting.
 - Tyre-compound effects in the degradation model are estimated across circuits; dry offsets differ by < 0.1 s and are only a rough guide. Wet races are included but rain is not a model feature.
-- The served dataset is ~22 MB in memory; API start-up takes ~9 s plus TensorFlow model loading.
+- The served dataset is ~22 MB in memory; with it the API takes ~9 s to start (the ONNX model itself loads in well under a second).
 - The neural rollout follows recent pace closely and under-represents fuel burn over a full race; step changes are clamped (±2 s) and reported.
 - Strategy "best plan" = best among simulated candidates under the stated assumptions, never truly optimal.
 - No confidence percentages: this is regression; use the test MAE/RMSE as the error indication.
@@ -234,8 +240,8 @@ A clean clone therefore runs on the bundled sample data with the committed model
 | Symptom | Fix |
 |---|---|
 | `pip install tensorflow` → "No matching distribution" | You are on Python 3.14 (or 32-bit). Use a 3.11–3.13 venv (see Setup). |
-| UI: "Cannot reach the ApexStrategy API" | Start the backend; wait for "Application startup complete" (TensorFlow loads first). |
-| UI: "Setup required … model artifacts missing" | Run `train_model.py` then `evaluate_model.py`, restart the API. |
+| UI: "Cannot reach the ApexStrategy API" | Start the backend; wait for "Application startup complete". |
+| UI: "Setup required … model artifacts missing" | Run `train_model.py`, `evaluate_model.py` and `export_onnx.py`, then restart the API. |
 | UI shows **SAMPLE DATA** | `data/processed/laps.csv` is missing — run the data steps in §2. |
 | `download_data.py` fails with "No data for this session" | If the log ends with the F1TV message, the timing archive needs an F1TV Access account (FastF1 3.9+ sign-in). Otherwise it is a network or FastF1 outage: re-run later with `--retry-failed`; completed sessions are skipped. |
 | Season review / circuit guide: "data unavailable" | Run `ml/scripts/fetch_open_data.py` (§2). |

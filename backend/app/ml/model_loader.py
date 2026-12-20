@@ -1,4 +1,9 @@
-"""Loads trained artifacts once and validates them against the feature contract."""
+"""Loads trained artifacts once and validates them against the feature contract.
+
+The GRU is served with ONNX Runtime (``model.onnx``, exported from the Keras model by
+``ml/scripts/export_onnx.py``), so the API does not need TensorFlow. If there is no
+ONNX file or ONNX Runtime is not installed, it falls back to loading ``model.keras``.
+"""
 
 from __future__ import annotations
 
@@ -7,7 +12,9 @@ import logging
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
+
+import numpy as np
 
 from app.domain.exceptions import ModelUnavailableError
 from app.ml.feature_builder import (
@@ -20,21 +27,39 @@ from app.ml.feature_builder import (
 
 logger = logging.getLogger(__name__)
 
-REQUIRED_FILES = ("model.keras", "preprocessing.json", "metadata.json")
+REQUIRED_FILES = ("preprocessing.json", "metadata.json")
+MODEL_FILES = ("model.onnx", "model.keras")
 SETUP_HINT = (
     "Train the model: `python ml/scripts/download_data.py`, "
     "`python ml/scripts/prepare_dataset.py`, `python ml/scripts/train_model.py`, "
-    "`python ml/scripts/evaluate_model.py`, then restart the API."
+    "`python ml/scripts/evaluate_model.py`, `python ml/scripts/export_onnx.py`, then restart the API."
 )
+
+Runtime = Literal["auto", "onnx", "keras"]
+
+
+class OnnxModel:
+    """ONNX Runtime session with the same ``predict_on_batch`` call as a Keras model."""
+
+    def __init__(self, path: Path) -> None:
+        import onnxruntime as ort  # noqa: PLC0415 (optional dependency, imported once)
+
+        self._session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
+        self._output = self._session.get_outputs()[0].name
+
+    def predict_on_batch(self, inputs: dict[str, np.ndarray]) -> np.ndarray:
+        feeds = {name: np.asarray(value, dtype=np.float32) for name, value in inputs.items()}
+        return self._session.run([self._output], feeds)[0]
 
 
 @dataclass
 class ModelArtifacts:
-    model: Any  # keras.Model
+    model: Any  # OnnxModel or keras.Model; both offer predict_on_batch
     scaler: FeatureScaler
     preprocessing: dict
     metadata: dict
     degradation: dict | None
+    runtime: str = "keras"
 
     @property
     def version(self) -> str:
@@ -58,18 +83,44 @@ def validate_preprocessing(pre: dict) -> FeatureScaler:
     return FeatureScaler.from_dict(pre["scaler"])
 
 
-def load_artifacts(artifacts_dir: Path) -> ModelArtifacts:
+def _onnx_runtime_installed() -> bool:
+    try:
+        import onnxruntime  # noqa: F401, PLC0415
+    except ImportError:
+        return False
+    return True
+
+
+def _choose_runtime(artifacts_dir: Path, runtime: Runtime) -> str:
+    has_onnx = (artifacts_dir / "model.onnx").exists()
+    has_keras = (artifacts_dir / "model.keras").exists()
+    if runtime == "onnx" or (runtime == "auto" and has_onnx and _onnx_runtime_installed()):
+        if not has_onnx:
+            raise ModelUnavailableError("Model artifacts missing: model.onnx", hint=SETUP_HINT)
+        return "onnx"
+    if not has_keras:
+        raise ModelUnavailableError("Model artifacts missing: model.keras", hint=SETUP_HINT)
+    return "keras"
+
+
+def load_artifacts(artifacts_dir: Path, runtime: Runtime = "auto") -> ModelArtifacts:
     missing = [f for f in REQUIRED_FILES if not (artifacts_dir / f).exists()]
+    if not any((artifacts_dir / f).exists() for f in MODEL_FILES):
+        missing.append(" or ".join(MODEL_FILES))
     if missing:
         raise ModelUnavailableError(f"Model artifacts missing: {', '.join(missing)}", hint=SETUP_HINT)
     pre = _read_json(artifacts_dir / "preprocessing.json")
     scaler = validate_preprocessing(pre)
+    chosen = _choose_runtime(artifacts_dir, runtime)
     try:
-        import keras  # noqa: PLC0415 (heavy import, done once)
+        if chosen == "onnx":
+            model: Any = OnnxModel(artifacts_dir / "model.onnx")
+        else:
+            import keras  # noqa: PLC0415 (heavy import, done once)
 
-        model = keras.models.load_model(artifacts_dir / "model.keras", compile=False)
+            model = keras.models.load_model(artifacts_dir / "model.keras", compile=False)
     except Exception as exc:
-        logger.exception("Failed to load Keras model")
+        logger.exception("Failed to load the %s model", chosen)
         raise ModelUnavailableError(
             f"Model file could not be loaded ({exc.__class__.__name__})", hint=SETUP_HINT
         ) from exc
@@ -80,14 +131,16 @@ def load_artifacts(artifacts_dir: Path) -> ModelArtifacts:
         preprocessing=pre,
         metadata=_read_json(artifacts_dir / "metadata.json"),
         degradation=_read_json(deg_path) if deg_path.exists() else None,
+        runtime=chosen,
     )
 
 
 class ModelRegistry:
     """Thread-safe, load-once cache. Remembers the failure reason for /health."""
 
-    def __init__(self, artifacts_dir: Path) -> None:
+    def __init__(self, artifacts_dir: Path, runtime: Runtime = "auto") -> None:
         self.artifacts_dir = artifacts_dir
+        self.runtime = runtime
         self._artifacts: ModelArtifacts | None = None
         self._error: ModelUnavailableError | None = None
         self._lock = threading.Lock()
@@ -97,9 +150,9 @@ class ModelRegistry:
         with self._lock:
             self._attempted = True
             try:
-                self._artifacts = load_artifacts(self.artifacts_dir)
+                self._artifacts = load_artifacts(self.artifacts_dir, self.runtime)
                 self._error = None
-                logger.info("Loaded model %s", self._artifacts.version)
+                logger.info("Loaded model %s (%s)", self._artifacts.version, self._artifacts.runtime)
             except ModelUnavailableError as exc:
                 self._artifacts = None
                 self._error = exc
@@ -117,6 +170,7 @@ class ModelRegistry:
         if not self._attempted:
             return {"loaded": False, "version": None, "detail": "not loaded yet"}
         if self._artifacts is not None:
-            return {"loaded": True, "version": self._artifacts.version, "detail": "ok"}
+            return {"loaded": True, "version": self._artifacts.version, "detail": "ok",
+                    "runtime": self._artifacts.runtime}
         return {"loaded": False, "version": None,
                 "detail": self._error.message if self._error else "unknown error"}

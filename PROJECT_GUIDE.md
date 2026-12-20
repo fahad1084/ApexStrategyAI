@@ -145,7 +145,8 @@ ApexStrategyAI/
 │   ├── processed/            laps.csv (not committed); dataset_report.json, results.json, circuits.json (committed)
 │   └── cache/                FastF1 raw cache (not committed, about 1 GB)
 ├── docs/                     architecture, ADRs, UML, dataset, test plan, demo script
-├── requirements.txt          Python dependencies
+├── requirements.txt          API runtime dependencies (no TensorFlow; the model runs on ONNX Runtime)
+├── requirements-dev.txt      everything for development: runtime + training + tests
 ├── README.md                 short reference
 └── PROJECT_GUIDE.md          this file
 ```
@@ -205,11 +206,11 @@ python -m uv venv .venv --python 3.12
 ### 6.3 Install Python packages
 
 ```bash
-python -m uv pip install --python .venv/Scripts/python.exe -r requirements.txt
+python -m uv pip install --python .venv/Scripts/python.exe -r requirements-dev.txt
 ```
 
-Without uv: `.venv/Scripts/python -m pip install -r requirements.txt`. This takes a few minutes, mostly for
-TensorFlow.
+Without uv: `.venv/Scripts/python -m pip install -r requirements-dev.txt`. This takes a few minutes, mostly for
+TensorFlow. (`requirements.txt` alone is enough to run the API, which serves the model with ONNX Runtime.)
 
 Check it worked:
 
@@ -393,7 +394,13 @@ a **separate folder** and only copied over the deployed one if the comparison sh
 
 # 4. Compare the two; this also runs the data-leakage checks
 .venv/Scripts/python ml/scripts/compare_models.py --expanded ml/artifacts_candidate --original-eval ml/eval_current_on_candidate --out docs/results/candidate_comparison.json
+
+# 5. After copying a better model into ml/artifacts/, export it for the API
+.venv/Scripts/python ml/scripts/export_onnx.py
 ```
+
+The API serves `model.onnx` with ONNX Runtime, so running it needs no TensorFlow. `export_onnx.py` writes the
+ONNX file from `model.keras` and stops with an error if their outputs differ by more than 1e-4.
 
 `compare_models.py` checks that no race appears in two splits, that the splits are in time order and that no
 test race was used in training. It exits with an error if any check fails.
@@ -403,6 +410,7 @@ Files in a model folder:
 | File | Contents |
 |---|---|
 | `model.keras` | The trained network |
+| `model.onnx` | The same network exported for serving (written by `export_onnx.py`) |
 | `preprocessing.json` | Feature order and the scaler fitted on training data |
 | `metadata.json` | Version, races per split, hyperparameters |
 | `history.json` | Loss per epoch |
@@ -606,8 +614,8 @@ Sources: `ml/artifacts/metrics.json` and `docs/results/`. The full discussion is
 | `No Python at '...\uv\python\cpython-3.12...'` when starting the backend | The uv-managed Python the venv was built on was deleted. Run `python -m uv python install 3.12` to put it back. If that fails, recreate `.venv` (sections 6.2 and 6.3). |
 | Top bar shows **API offline** | The backend isn't running or failed to start. Check terminal 1, and check that port 8000 is free. |
 | Top bar shows **Sample data** | `data/processed/laps.csv` is missing. Run the data pipeline (section 9) or ignore it for demos. |
-| Error panel says **Setup required** (503) | Model artifacts are missing. Check `ml/artifacts/model.keras` exists, or retrain (section 10). |
-| Backend takes ~30 s to start | Normal: TensorFlow and the model load once at start-up. |
+| Error panel says **Setup required** (503) | Model artifacts are missing. Check `ml/artifacts/model.onnx` (or `model.keras`) exists, or retrain (section 10). |
+| Backend takes several seconds to start | Normal: the dataset and the model load once at start-up. |
 | Download fails with "No data for this session" and an F1TV message | Formula 1 now requires an F1TV Access account for its timing archive. Upgrade to FastF1 3.9+, sign in, and re-run with `--retry-failed`. |
 | Season review or circuit guide says data is unavailable | Run `ml/scripts/fetch_open_data.py` (section 9). |
 | Circuit guide is slow right after start-up | The API analyses every race once in the background (~20 s); after that it is instant. |
@@ -634,7 +642,7 @@ git push -u origin my-change
 
 Then open a pull request on GitHub, or merge into `main` locally and push.
 
-**What is committed:** source code, docs, `requirements.txt`, `frontend/package-lock.json`, the small sample
+**What is committed:** source code, docs, `requirements.txt`, `requirements-dev.txt`, `frontend/package-lock.json`, the small sample
 data, the dataset report, the trained model and metrics, and the result plots.
 
 **What is not committed** (see `.gitignore`):

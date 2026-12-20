@@ -49,7 +49,7 @@ class FastF1DataAdapter:
                 import fastf1  # noqa: PLC0415 (optional heavy dependency)
             except ImportError as exc:  # pragma: no cover - environment specific
                 raise DataUnavailableError(
-                    "FastF1 is not installed", hint="pip install -r requirements.txt"
+                    "FastF1 is not installed", hint="pip install -r requirements-dev.txt"
                 ) from exc
             self._cache_dir.mkdir(parents=True, exist_ok=True)
             fastf1.Cache.enable_cache(str(self._cache_dir))
