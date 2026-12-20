@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml/badge.svg)](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
+**Live demo: [apex-strategy-ai.vercel.app](https://apex-strategy-ai.vercel.app)** (API docs at [/docs](https://apex-strategy-ai.vercel.app/docs)). The demo runs on the bundled one-race sample (2023 Bahrain GP, labelled SAMPLE DATA); the full 148-race dataset is not stored in this repository.
+
 A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap on the real circuit layout, predict lap times with a **GRU neural network**, simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs), and look back on whole seasons: **season review**, **strategy trends** and a **circuit guide**.
 
 > **Disclaimer.** Independent, non-commercial project using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
