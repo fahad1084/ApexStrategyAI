@@ -484,7 +484,7 @@ return`<div class="stack">
 <section class="card"><h2>2 · Design concepts</h2><p class="note">Final choice: <b>Podium</b> (navy and gold, rounded panels, centred tabs) with the Circuit A logo. The three concepts below are the earlier exploration.</p><div class="g2">
 <div class="stack">${th('#0B0F14',bx('#1B2530','grid-column:1/-1')+bx('#1B2530','grid-row:span 2')+bx('#243445')+bx('#243445')+bx('#2E4257')+bx('#2E4257')+bx('#1B2530','grid-column:1/-1'),'1fr 1.4fr 1.4fr','10px 1fr 1fr 16px')}
 <h3>A · Pit wall</h3><p class="muted">Dark, dense, every panel visible at once: timing tower left, telemetry-style traces centre, strategy strip along the bottom. Condensed type, monospace numerals, no page navigation.</p>
-<p><b>For:</b> strongest first impression, feels most like the real thing. <b>Against:</b> a fixed multi-panel grid is hard to make responsive, panels compete for attention, and the model evaluation ends up in a small corner. Highest build cost. Risky for a small team.</p></div>
+<p><b>For:</b> strongest first impression, feels most like the real thing. <b>Against:</b> a fixed multi-panel grid is hard to make responsive, panels compete for attention, and the model evaluation ends up in a small corner. Highest build cost. Risky for a solo developer.</p></div>
 <div class="stack">${th('#F6F7F9',bx('#DDE2E8','grid-row:1/-1')+bx('#C9D1DA')+bx('#C9D1DA')+bx('#C9D1DA')+bx('#E4E8ED','grid-column:2/-1')+bx('#E4E8ED','grid-column:2/-1'),'.7fr 1fr 1fr 1fr','14px 1fr 1fr')}
 <h3>B · Analytics product</h3><p class="muted">Light theme, left sidebar, one page per feature, KPI cards on top and a chart-plus-table beneath. Familiar business dashboard conventions and an off-the-shelf component kit.</p>
 <p><b>For:</b> fastest to build, easy to use, maps one page to one endpoint. <b>Against:</b> looks like any admin panel, nothing in it is specific to racing, and features feel like separate tools instead of one workflow.</p></div>
@@ -663,7 +663,7 @@ function vArch(){return`<div class="stack">
   <p class="muted">Both services depend on the <b>LapTimeModel</b> interface, not on a concrete network. Swapping LSTM for GRU, or falling back to the baseline when no model is loaded, is a configuration change. This is the Strategy pattern.</p></section>
  <section class="card"><div class="chead"><h2>Sequence diagram · comparing strategies</h2></div><div class="tw dia">${seqDia()}</div></section>
  <section class="card"><div class="chead"><h2>Key decisions</h2></div><div class="tw"><table class="notes"><tr><th>Decision</th><th>Why</th><th>Trade-off</th></tr>
-  <tr><td>Modular monolith</td><td>One deployable unit suits a team of four and a six-week schedule</td><td>Model inference shares a process with the API</td></tr>
+  <tr><td>Modular monolith</td><td>One deployable unit suits a single developer and a short schedule</td><td>Model inference shares a process with the API</td></tr>
   <tr><td>Model behind an interface</td><td>LSTM, GRU and baseline are interchangeable and testable with a fake</td><td>One extra abstraction to maintain</td></tr>
   <tr><td>Repository per aggregate</td><td>Services never write SQL, so tests can use in-memory repositories</td><td>More small classes</td></tr>
   <tr><td>FastF1 data ingested offline</td><td>Requests stay fast and do not depend on an external service</td><td>New races need a manual ingest step</td></tr>

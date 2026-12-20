@@ -4,7 +4,7 @@
 - **Date:** 2026-10-12
 
 ## Context
-The DL stack (TensorFlow, pandas, FastF1) is Python-only. The UI needs interactive charts, cascading selectors and several screens. The team knows Python and basic JavaScript.
+The DL stack (TensorFlow, pandas, FastF1) is Python-only. The UI needs interactive charts, cascading selectors and several screens. The main skill set is Python, with basic JavaScript.
 
 ## Decision
 - **Backend:** FastAPI + Pydantic v2 + Uvicorn. Pydantic schemas are the DTOs at the API boundary; OpenAPI/Swagger is generated at `/docs`.

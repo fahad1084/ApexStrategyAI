@@ -61,7 +61,7 @@ no edits under `backend/`, `ml/` or `data/`, and none to `frontend/src/api`, `fr
   safety-car scenario was added to the Strategy screen at the same time.
 - **Architecture** (health card, endpoint contract, diagrams): the health status is already shown as the top-bar
   pill and on Overview. The diagrams live in `docs/uml/` and the ADRs.
-- **Design notes:** team documentation, not a product screen (section 9).
+- **Design notes:** developer documentation, not a product screen (section 9).
 
 ## Browser verification (2026-10-19, live API, full dataset, 2026 Australian GP)
 

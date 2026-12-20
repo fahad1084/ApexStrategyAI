@@ -357,7 +357,7 @@ The prototype contains demo scaffolding. Leave these out of the real app:
   only if the real app is actually running on demo data.
 - The **"Prototype only · preview a state"** and **"simulate a response"** dropdowns. Real loading,
   error and empty states must come from real request status.
-- The **Design notes** tab. It is documentation for the team, not a product screen.
+- The **Design notes** tab. It is developer documentation, not a product screen.
 - The fictional drivers, teams, lap times, metrics and the invented circuit outlines on the replay
   map. Use the project's real data. If there is no real circuit outline, keep the schematic and label it.
 - The prototype's simulation formula, optimiser, safety-car numbers and "stand-in" model metrics.
