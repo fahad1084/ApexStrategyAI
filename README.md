@@ -123,6 +123,10 @@ docker compose up --build
 ```
 Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API image contains the committed model and sample data, plus `data/processed/laps.csv` if it exists when you build; saved strategy runs live in the `apex-db` volume. To point the UI at another API, rebuild the web image with `--build-arg VITE_API_BASE_URL=https://your-api/api/v1` and set `APEX_CORS_ORIGINS` on the API to the UI's address.
 
+### Deployment
+- **API → Hugging Face Space (Docker).** On every push to `main`, CI publishes the tested API image to `ghcr.io/fahad1084/apexstrategy-api`. The Space ([deploy/huggingface-space/](deploy/huggingface-space/)) builds from that image and adds the full `laps.csv`. Set the Space variable `APEX_CORS_ORIGINS` to the UI's address, e.g. `["https://your-ui.vercel.app"]`. To pick up a new image, restart the Space with *Factory rebuild*.
+- **UI → Vercel.** Import the repository with root directory `frontend` and set `VITE_API_BASE_URL` to `https://<space-host>.hf.space/api/v1`. [frontend/vercel.json](frontend/vercel.json) adds the client-side route fallback, caching and security headers.
+
 ### Offline demo
 Everything runs without network once `data/processed/laps.csv` and `ml/artifacts/` exist. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
 ```bash
@@ -202,7 +206,8 @@ data/               sample/ (committed) · processed/ (report, results.json, cir
 docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · DEMO_SCRIPT
                     architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
 .github/workflows/  ci.yml (lint, tests, build, Docker images)
-backend/Dockerfile · frontend/Dockerfile + nginx.conf · docker-compose.yml
+backend/Dockerfile · frontend/Dockerfile + nginx.conf + vercel.json · docker-compose.yml
+deploy/huggingface-space/   Dockerfile + README for the Hugging Face Space (API hosting)
 ```
 
 ## 8. Repository contents

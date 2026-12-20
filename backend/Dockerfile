@@ -3,6 +3,10 @@
 #   docker build -f backend/Dockerfile -t apexstrategy-api .
 FROM python:3.12-slim
 
+LABEL org.opencontainers.image.source="https://github.com/fahad1084/ApexStrategyAI" \
+      org.opencontainers.image.description="ApexStrategy AI API (FastAPI + GRU lap-time model)" \
+      org.opencontainers.image.licenses="MIT"
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -22,7 +26,8 @@ COPY ml/artifacts ml/artifacts
 # Committed sample + results/circuits; data/processed/laps.csv is included if it exists locally.
 COPY data data
 
-RUN useradd --create-home --uid 10001 apex \
+# UID 1000 matches hosts that run containers as user 1000 (e.g. Hugging Face Spaces).
+RUN useradd --create-home --uid 1000 apex \
     && mkdir -p /app/db \
     && chown -R apex /app/db /app/data
 USER apex
