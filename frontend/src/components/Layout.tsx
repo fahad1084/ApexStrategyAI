@@ -20,11 +20,10 @@ const NAV = [
   { to: "/circuits", label: "Circuit guide" },
   { to: "/model", label: "Model evaluation" },
   { to: "/about", label: "About" },
-  { to: "/brand", label: "Brand" },
 ];
 
 // Screens that use the race context selectors; the driver selector is hidden where a page picks drivers itself.
-const NO_CONTEXT = new Set(["/welcome", "/model", "/about", "/brand", "/circuits"]);
+const NO_CONTEXT = new Set(["/welcome", "/model", "/about", "/circuits"]);
 const NO_DRIVER = new Set(["/compare", "/season", "/trends"]);
 
 function StatusPill() {

@@ -316,7 +316,6 @@ Each data card carries a **provenance badge** so you always know where a number 
 | **Circuit guide** (`/circuits`) | Every circuit raced since 2020 with its real layout, typical strategy, average stops, one-stop share, first-stop timing and how often a safety car or VSC came out. Search by name, city or country. Follows the next season's calendar once it is published. |
 | **Model evaluation** (`/model`) | Test-set metrics, predicted-vs-actual scatter, loss curves, error by model, race and compound, data split and dataset coverage. |
 | **About** (`/about`) | Data source, cleaning rules, model and simulator method, limitations. |
-| **Brand** (`/brand`) | Logo, icons and loader reference. |
 
 ### Five-minute demo path
 

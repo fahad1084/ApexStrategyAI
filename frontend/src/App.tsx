@@ -19,7 +19,6 @@ const ReplayPage = lazy(() => import("./pages/ReplayPage").then((m) => ({ defaul
 const SeasonReviewPage = lazy(() => import("./pages/SeasonReviewPage").then((m) => ({ default: m.SeasonReviewPage })));
 const TrendsPage = lazy(() => import("./pages/TrendsPage").then((m) => ({ default: m.TrendsPage })));
 const CircuitsPage = lazy(() => import("./pages/CircuitsPage").then((m) => ({ default: m.CircuitsPage })));
-const BrandPage = lazy(() => import("./pages/BrandPage").then((m) => ({ default: m.BrandPage })));
 
 export default function App() {
   return (
@@ -39,7 +38,6 @@ export default function App() {
               <Route path="model" element={<ModelEvaluationPage />} />
               <Route path="about" element={<AboutPage />} />
               <Route path="welcome" element={<WelcomePage />} />
-              <Route path="brand" element={<BrandPage />} />
               <Route path="*" element={<EmptyState title="Page not found"><Link to="/">Back to overview</Link></EmptyState>} />
             </Route>
           </Routes>

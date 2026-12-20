@@ -101,12 +101,3 @@ export function Splash() {
     </div>
   );
 }
-
-/** App-icon tile: gold rounded square with the mono mark at 72 %. */
-export function AppTile({ size, radius }: { size: number; radius: number }) {
-  return (
-    <span className="tile" style={{ width: size, height: size, borderRadius: radius }}>
-      <LogoMark size={Math.round(size * 0.72)} mono />
-    </span>
-  );
-}
