@@ -8,7 +8,7 @@
    ```
 2. In a second terminal start the frontend: `cd frontend && npm run dev`, open http://localhost:5173.
 3. Optional: open http://localhost:8000/docs in another tab.
-4. No network is needed: data comes from `data/processed/laps.csv`, the model from `ml/artifacts/`.
+4. No network is needed: data comes from `data/processed/laps.csv.gz` (committed), the model from `ml/artifacts/`.
 
 ## Script
 

@@ -142,7 +142,7 @@ ApexStrategyAI/
 │   └── public/               favicons and app icons
 ├── data/
 │   ├── sample/               small real sample (2023 Bahrain GP, 6 drivers), committed
-│   ├── processed/            laps.csv (not committed); dataset_report.json, results.json, circuits.json (committed)
+│   ├── processed/            laps.csv (not committed; its 1.8 MB gzip copy laps.csv.gz is); dataset_report.json, results.json, circuits.json (committed)
 │   └── cache/                FastF1 raw cache (not committed, about 1 GB)
 ├── docs/                     architecture, ADRs, UML, dataset, test plan, demo script
 ├── requirements.txt          API runtime dependencies (no TensorFlow; the model runs on ONNX Runtime)
@@ -273,7 +273,7 @@ The status pill in the top bar tells you what the app is running on:
 | Pill | Meaning |
 |---|---|
 | **Data + model ready** | Full dataset and trained model loaded |
-| **Sample data** | Running on the bundled sample (`data/processed/laps.csv` is missing) |
+| **Sample data** | Running on the bundled sample (neither `data/processed/laps.csv` nor `laps.csv.gz` exists) |
 | **API offline** | The backend is not running, or is on a different port |
 | **Model unavailable** | Data loaded, but `ml/artifacts/` is missing or broken |
 
@@ -349,7 +349,7 @@ everything runs offline.
 | Time | Several hours, mostly waiting: FastF1 allows 500 uncached API calls per hour, and the script pauses and resumes by itself |
 | Resumable | A manifest records each session, so re-running skips finished races. Add `--retry-failed` to retry failures. |
 | Raw cache | `data/cache/`, about 1 GB, never committed |
-| Output | `data/processed/laps.csv` (163,017 laps, about 22 MB) and `data/processed/dataset_report.json` (per-season coverage) |
+| Output | `data/processed/laps.csv` (163,017 laps, about 22 MB; the committed `laps.csv.gz` is a 1.8 MB compressed copy) and `data/processed/dataset_report.json` (per-season coverage) |
 
 ### Results and circuit outlines (free, no account)
 
@@ -613,7 +613,7 @@ Sources: `ml/artifacts/metrics.json` and `docs/results/`. The full discussion is
 | `No matching distribution found for tensorflow` | Your Python is 3.14. Install 3.12 with uv (section 6.2). |
 | `No Python at '...\uv\python\cpython-3.12...'` when starting the backend | The uv-managed Python the venv was built on was deleted. Run `python -m uv python install 3.12` to put it back. If that fails, recreate `.venv` (sections 6.2 and 6.3). |
 | Top bar shows **API offline** | The backend isn't running or failed to start. Check terminal 1, and check that port 8000 is free. |
-| Top bar shows **Sample data** | `data/processed/laps.csv` is missing. Run the data pipeline (section 9) or ignore it for demos. |
+| Top bar shows **Sample data** | Neither `data/processed/laps.csv` nor `laps.csv.gz` exists. Restore `laps.csv.gz` from Git or run the data pipeline (section 9). |
 | Error panel says **Setup required** (503) | Model artifacts are missing. Check `ml/artifacts/model.onnx` (or `model.keras`) exists, or retrain (section 10). |
 | Backend takes several seconds to start | Normal: the dataset and the model load once at start-up. |
 | Download fails with "No data for this session" and an F1TV message | Formula 1 now requires an F1TV Access account for its timing archive. Upgrade to FastF1 3.9+, sign in, and re-run with `--retry-failed`. |
@@ -643,12 +643,12 @@ git push -u origin my-change
 Then open a pull request on GitHub, or merge into `main` locally and push.
 
 **What is committed:** source code, docs, `requirements.txt`, `requirements-dev.txt`, `frontend/package-lock.json`, the small sample
-data, the dataset report, the trained model and metrics, and the result plots.
+data, the full dataset compressed (`data/processed/laps.csv.gz`), the dataset report, the trained model and metrics, and the result plots.
 
 **What is not committed** (see `.gitignore`):
 
 - `.venv/` and `node_modules/`
-- the FastF1 cache and `data/processed/laps.csv`
+- the FastF1 cache and the uncompressed `data/processed/laps.csv`
 - the SQLite database
 - candidate model folders
 - `.env` files

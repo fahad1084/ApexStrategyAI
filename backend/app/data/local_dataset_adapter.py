@@ -15,11 +15,18 @@ from app.domain.exceptions import DataUnavailableError, NotFoundError
 logger = logging.getLogger(__name__)
 
 
+def resolve_dataset_path(path: Path) -> Path:
+    """Use ``<name>.gz`` when the plain CSV is absent (the repository ships laps.csv.gz)."""
+    path = Path(path)
+    gz = path.with_name(path.name + ".gz")
+    return gz if not path.exists() and gz.exists() else path
+
+
 class LocalDatasetAdapter:
-    """Reads a canonical-schema CSV once and answers queries from memory."""
+    """Reads a canonical-schema CSV (plain or gzip-compressed) once and answers queries from memory."""
 
     def __init__(self, path: Path, *, name: str, description: str, is_sample: bool) -> None:
-        self._path = Path(path)
+        self._path = resolve_dataset_path(path)
         self._name = name
         self._description = description
         self._is_sample = is_sample

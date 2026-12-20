@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml/badge.svg)](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 
-**Live demo: [apex-strategy-ai.vercel.app](https://apex-strategy-ai.vercel.app)** (API docs at [/docs](https://apex-strategy-ai.vercel.app/docs)). The demo runs on the bundled one-race sample (2023 Bahrain GP, labelled SAMPLE DATA); the full 148-race dataset is not stored in this repository.
+**Live demo: [apex-strategy-ai.vercel.app](https://apex-strategy-ai.vercel.app)** (API docs at [/docs](https://apex-strategy-ai.vercel.app/docs)). The demo serves the full dataset: 148 races and 163,017 laps from 2020 to 2026.
 
 A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap on the real circuit layout, predict lap times with a **GRU neural network**, simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs), and look back on whole seasons: **season review**, **strategy trends** and a **circuit guide**.
 
@@ -79,6 +79,8 @@ The processed dataset can be rebuilt from scratch (network needed once; afterwar
 - **Rate limits:** FastF1 allows 500 uncached API calls per hour; the script waits and retries (`--rate-limit-wait`, default 900 s) instead of stopping. A full fresh download takes several hours of mostly waiting.
 - Raw FastF1 responses are cached in `data/cache/` (≈ 1 GB for 2020–2026; gitignored, never commit).
 - Output: `data/processed/laps.csv` (163,017 laps, ~22 MB, gitignored) and `data/processed/dataset_report.json` (committed: per-season coverage, exclusions, missing values, schema checks).
+- A gzip copy, `data/processed/laps.csv.gz` (1.8 MB), is committed, so a clean clone and the deployments have the full dataset; the API reads it whenever `laps.csv` is absent. After preparing a new dataset, refresh it:
+  `.venv/Scripts/python -c "import gzip,shutil; shutil.copyfileobj(open('data/processed/laps.csv','rb'), gzip.GzipFile('data/processed/laps.csv.gz','wb',9,mtime=0))"`
 - The original 17-race selection is still available: `download_data.py` without `--seasons`. `--write-sample` refreshes `data/sample/sample_laps.csv` (real subset: 2023 Bahrain GP, 6 drivers).
 
 ### Results and circuit outlines (free, no account)
@@ -128,14 +130,14 @@ No Python or Node install needed — only Docker:
 ```bash
 docker compose up --build
 ```
-Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API image contains the committed model and sample data, plus `data/processed/laps.csv` if it exists when you build; saved strategy runs live in the `apex-db` volume. To point the UI at another API, rebuild the web image with `--build-arg VITE_API_BASE_URL=https://your-api/api/v1` and set `APEX_CORS_ORIGINS` on the API to the UI's address.
+Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API image contains the committed model and the full dataset (`laps.csv.gz`); saved strategy runs live in the `apex-db` volume. To point the UI at another API, rebuild the web image with `--build-arg VITE_API_BASE_URL=https://your-api/api/v1` and set `APEX_CORS_ORIGINS` on the API to the UI's address.
 
 ### Deployment
-- **Vercel (UI + API on one domain, free Hobby plan).** Import the repository with the root directory left at the repository root; [vercel.json](vercel.json) does the rest. It builds the UI with `VITE_API_BASE_URL=/api/v1`, serves `frontend/dist`, and sends `/api/*`, `/docs` and `/openapi.json` to [api/index.py](api/index.py), a Python function running the FastAPI app with `requirements.txt` only (~280 MB installed, inside Vercel's 500 MB limit for Python). No CORS setup is needed because the UI and API share the domain. Saved strategy runs live in SQLite under `/tmp` of one function instance, so they are short-lived there.
+- **Vercel (UI + API on one domain, free Hobby plan).** Import the repository with the root directory left at the repository root; [vercel.json](vercel.json) does the rest. It builds the UI with `VITE_API_BASE_URL=/api/v1`, serves `frontend/dist`, and sends `/api/*`, `/docs` and `/openapi.json` to [api/index.py](api/index.py), a Python function running the FastAPI app with `requirements.txt` only (~280 MB installed, inside Vercel's 500 MB limit for Python). No CORS setup is needed because the UI and API share the domain. Saved strategy runs live in SQLite under `/tmp` of one function instance, so they are short-lived there. With the full dataset a cold start takes about 5 s, and the circuit guide needs ~20 s the first time a new instance builds it.
 - **Any Docker host.** On every push to `main`, CI publishes the tested API image (~560 MB, ~100 MB of memory at rest) to `ghcr.io/fahad1084/apexstrategy-api`. Run it with port `8000`, health check `/api/v1/health` and `APEX_CORS_ORIGINS` set to the UI's address, e.g. `["https://your-ui.example"]`; build the UI with `VITE_API_BASE_URL` pointing at it.
 
 ### Offline demo
-Everything runs without network once `data/processed/laps.csv` and `ml/artifacts/` exist. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
+Everything runs without network: the committed `data/processed/laps.csv.gz` and `ml/artifacts/` are all the API needs. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
 ```bash
 # PowerShell:  $env:APEX_DATA_SOURCE="sample"     bash:  export APEX_DATA_SOURCE=sample
 ```
@@ -220,10 +222,10 @@ api/index.py · vercel.json        Vercel deployment (UI + API as a Python funct
 ## 8. Repository contents
 Source code: [github.com/fahad1084/ApexStrategyAI](https://github.com/fahad1084/ApexStrategyAI) (branch `main`).
 
-**Tracked:** source, `requirements.txt` + `requirements-dev.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, `results.json` and `circuits.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, `model.onnx` 39 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
+**Tracked:** source, `requirements.txt` + `requirements-dev.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/laps.csv.gz` (full dataset, compressed), `dataset_report.json`, `results.json` and `circuits.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, `model.onnx` 39 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
 **Ignored** (see `.gitignore`): `.venv/`, `node_modules/`, build output, `data/cache/` (FastF1 raw cache), `data/interim/`, `data/processed/*.csv`, `data/expanded/`, SQLite `*.db`, pickled `*.joblib` baselines (regenerated by `train_model.py`), candidate artifact folders (`ml/artifacts_*/`, `ml/eval_*/`), logs, `.env*` (except `.env.example`), editor/OS files.
 
-A clean clone therefore runs on the bundled sample data with the committed model; run the data steps in §2 to rebuild the full dataset. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
+A clean clone therefore runs on the full dataset (`laps.csv.gz`) with the committed model; run the data steps in §2 only to rebuild it. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
 
 ## 9. Limitations
 - No traffic, overtaking, weather changes, damage or team orders in the simulator. A safety car can be added as a what-if scenario (slower laps and a cheaper stop inside the window); bunching of the field and track position are not modelled.
@@ -243,7 +245,7 @@ A clean clone therefore runs on the bundled sample data with the committed model
 | `pip install tensorflow` → "No matching distribution" | You are on Python 3.14 (or 32-bit). Use a 3.11–3.13 venv (see Setup). |
 | UI: "Cannot reach the ApexStrategy API" | Start the backend; wait for "Application startup complete". |
 | UI: "Setup required … model artifacts missing" | Run `train_model.py`, `evaluate_model.py` and `export_onnx.py`, then restart the API. |
-| UI shows **SAMPLE DATA** | `data/processed/laps.csv` is missing — run the data steps in §2. |
+| UI shows **SAMPLE DATA** | Neither `data/processed/laps.csv` nor `laps.csv.gz` exists (or `APEX_DATA_SOURCE=sample` is set) — restore `laps.csv.gz` from Git or run the data steps in §2. |
 | `download_data.py` fails with "No data for this session" | If the log ends with the F1TV message, the timing archive needs an F1TV Access account (FastF1 3.9+ sign-in). Otherwise it is a network or FastF1 outage: re-run later with `--retry-failed`; completed sessions are skipped. |
 | Season review / circuit guide: "data unavailable" | Run `ml/scripts/fetch_open_data.py` (§2). |
 | Circuit guide is slow right after start-up | It analyses every race once in the background (~20 s); later requests are instant. |

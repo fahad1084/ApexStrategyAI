@@ -15,7 +15,7 @@ flowchart LR
             uvicorn --- tf
         end
         subgraph fs["File system"]
-            processed[("data/processed/laps.csv")]
+            processed[("data/processed/laps.csv.gz")]
             sample[("data/sample/sample_laps.csv")]
             artifacts[("ml/artifacts/<br/>model.keras, preprocessing.json,<br/>metrics.json, degradation.json")]
             sqlite[("data/apexstrategy.db (SQLite)")]

@@ -2,3 +2,4 @@
 *.png binary
 *.keras binary
 *.joblib binary
+*.gz binary

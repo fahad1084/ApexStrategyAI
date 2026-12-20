@@ -66,6 +66,21 @@ def test_local_adapter_queries(sample_df: pd.DataFrame):
         a.get_laps(2023, "Bahrain Grand Prix", "Race", "XXX")
 
 
+def test_local_adapter_reads_gzip_when_plain_csv_is_absent(tmp_path: Path):
+    """The repository ships data/processed/laps.csv.gz; asking for laps.csv must find it."""
+    import gzip
+
+    from tests.conftest import SAMPLE_CSV
+
+    with gzip.open(tmp_path / "laps.csv.gz", "wb") as out:
+        out.write(SAMPLE_CSV.read_bytes())
+    a = LocalDatasetAdapter(tmp_path / "laps.csv", name="processed", description="p", is_sample=False)
+    assert a.is_available()
+    assert a.info().path == "laps.csv.gz"
+    plain = LocalDatasetAdapter(SAMPLE_CSV, name="sample", description="s", is_sample=True)
+    assert a.info().lap_count == plain.info().lap_count
+
+
 def test_schema_requires_columns_and_keeps_missing():
     with pytest.raises(SchemaError):
         coerce_canonical(pd.DataFrame({"season": [2023]}))
