@@ -62,8 +62,8 @@ export function AboutPage() {
         <p>
           The dataset has lap times but no position or GPS data, so the replay rebuilds the running order after each lap
           from every driver&rsquo;s cumulative race time, the way a lap chart is drawn. Missing lap times (about 1.8%) are
-          filled with the field&rsquo;s median for that lap and marked. The track view is a schematic, not the real
-          circuit layout.
+          filled with the field&rsquo;s median for that lap and marked. The track view uses the circuit&rsquo;s real outline
+          (bacinger/f1-circuits, MIT licence); cars are placed by time gap, so the start line and direction are approximate.
         </p>
       </Card>
 

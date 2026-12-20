@@ -7,6 +7,8 @@
 - **Previous dataset:** the original 17-race selection (2023 + early 2024, 18,133 laps / 15,683 representative, `DEFAULT_RACES`) is still reproducible with `download_data.py` without `--seasons`; its model and plots are kept in Git history and in `docs/results/original_17race/`.
 - **Sample:** `data/sample/sample_laps.csv` — 342 laps, 2023 Bahrain GP, drivers VER, PER, ALO, SAI, HAM, STR. A verbatim subset of the processed FastF1 data (not synthetic), produced by `prepare_dataset.py --write-sample`. Used for offline demos and tests.
 - **Attribution:** Data © Formula One World Championship Limited, accessed via FastF1 for non-commercial use. This project is not affiliated with Formula 1.
+- **2026 coverage:** lap data runs to round 17 (Singapore). Since October 2026 Formula 1's timing archive requires an F1TV Access account, so rounds 18–23 were not downloaded (FastF1 3.9+ adds the sign-in; `download_data.py` explains the refusal when it happens).
+- **Results and circuits (separate, free sources):** race and sprint results, standings and calendars for 2020–2026 (all 154 races) come from the Jolpica F1 API, and 32 circuit outlines from bacinger/f1-circuits (MIT licence). `ml/scripts/fetch_open_data.py` writes them to `data/processed/results.json` and `circuits.json`; races are matched to outlines by the circuit's coordinates.
 
 ## Per-season coverage (expanded dataset, measured)
 

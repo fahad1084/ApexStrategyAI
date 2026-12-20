@@ -44,9 +44,12 @@ What a user can do with it:
 
 - **Explore** the lap times, tyre stints and pit stops of any driver in any race from 2020 to 2026.
 - **Compare** 2–4 drivers in the same race.
-- **Replay** a race lap by lap: running order, gaps, tyres, pit stops and safety-car laps.
+- **Replay** a race lap by lap on the real circuit layout: running order, gaps, tyres, pit stops and safety-car laps.
 - **Predict** a lap time with the GRU model and see how it compares with simple baselines and the real lap.
 - **Simulate** pit strategies, search for the fastest plan, and test safety-car what-ifs.
+- **Review** a whole season: champions, standings, every winner and the points race.
+- **Spot trends** in how a season was raced: pit stops, tyre choices, safety cars and teammate pace.
+- **Preview** every circuit: its layout, typical strategy and how often the safety car comes out.
 - **Inspect** how accurate the model is on held-out races.
 
 > **Disclaimer.** This is an independent, non-commercial project built on historical timing data. It is not affiliated
@@ -101,7 +104,7 @@ drift apart.
 |---|---|
 | Backend | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, SQLite, Uvicorn |
 | Deep learning | TensorFlow 2.21 / Keras 3 (GRU), scikit-learn (gradient-boosting baseline), NumPy, pandas |
-| Data | FastF1 3.8: 148 races, 163,017 laps, cached locally |
+| Data | FastF1: 148 races (2020 to 2026 round 17), 163,017 laps, cached locally · Jolpica F1 API: results for all 154 races · bacinger/f1-circuits: 32 circuit outlines |
 | Frontend | React 19, TypeScript, Vite, Recharts, React Router |
 | Tests | pytest + httpx (backend), Vitest + Testing Library (frontend), ruff (lint) |
 
@@ -115,9 +118,9 @@ ApexStrategyAI/
 │   ├── app/
 │   │   ├── api/              HTTP routes (thin) + error handling
 │   │   ├── schemas/          request/response models (Pydantic)
-│   │   ├── services/         use cases: races, comparison, prediction, strategy, metrics
+│   │   ├── services/         use cases: races, comparison, replay, prediction, strategy, season review, trends, circuits, metrics
 │   │   ├── domain/           entities, strategy rules, the LapTimeEstimator port
-│   │   ├── data/             data-source port, local CSV adapter, FastF1 adapter, cleaning
+│   │   ├── data/             data-source port, local CSV adapter, FastF1 adapter, open-data adapter, cleaning
 │   │   ├── ml/               feature builder, model loader, predictor, estimators
 │   │   ├── repositories/     saved strategy runs (SQLite)
 │   │   ├── core/             settings, dependency container, logging
@@ -125,7 +128,7 @@ ApexStrategyAI/
 │   │   └── main.py           entry point (uvicorn app.main:app)
 │   └── tests/                unit/ and integration/ tests
 ├── ml/
-│   ├── scripts/              command-line tools: download, prepare, train, evaluate, compare
+│   ├── scripts/              command-line tools: download, fetch open data, prepare, train, evaluate, compare
 │   ├── src/                  pipeline code used by the scripts
 │   └── artifacts/            trained model + metrics (committed, small)
 ├── frontend/
@@ -139,9 +142,9 @@ ApexStrategyAI/
 │   └── public/               favicons and app icons
 ├── data/
 │   ├── sample/               small real sample (2023 Bahrain GP, 6 drivers), committed
-│   ├── processed/            laps.csv (not committed) + dataset_report.json (committed)
+│   ├── processed/            laps.csv (not committed); dataset_report.json, results.json, circuits.json (committed)
 │   └── cache/                FastF1 raw cache (not committed, about 1 GB)
-├── docs/                     architecture, ADRs, UML, dataset, test plan, report outline, demo script
+├── docs/                     architecture, ADRs, UML, dataset, test plan, demo script
 ├── requirements.txt          Python dependencies
 ├── README.md                 short reference
 └── PROJECT_GUIDE.md          this file
@@ -229,7 +232,8 @@ A fresh clone already contains:
 - the **trained model** in `ml/artifacts/`, and
 - a **small real sample** of race data in `data/sample/`.
 
-So the app runs straight away on the sample. To get all 148 races, follow
+So the app runs straight away on the sample (season review, trends for 2023 and the circuit guide work too,
+because results and circuit outlines are committed). To get all 148 races of lap data, follow
 [section 9](#9-the-data-pipeline).
 
 ---
@@ -303,9 +307,12 @@ Each data card carries a **provenance badge** so you always know where a number 
 | **Overview** (`/`) | Facts about the selected race, system status and the model's headline accuracy. |
 | **Race explorer** (`/races`) | One driver's lap-time chart, tyre stint bar, stint summary and full lap table. Tick *Representative laps only* to hide excluded laps. |
 | **Driver comparison** (`/compare`) | Choose 2–4 driver chips. See lap-time progression, statistics, stints and the pace gap to a reference driver. The selection is kept in the URL, so you can share it. |
-| **Race replay** (`/replay`) | Watch the race lap by lap: press **Play** (0.5–4 laps per second) or drag the lap slider. A schematic track places every car by its gap to the leader; the running-order table shows gaps, intervals, tyres, last lap and pit stops; the lap axis marks yellow, VSC, safety-car and red-flag laps above every driver's stint bar. The selected driver is highlighted. |
+| **Race replay** (`/replay`) | Watch the race lap by lap: press **Play** (0.5–4 laps per second) or drag the lap slider. The real circuit outline (or a schematic if none is available) places every car by its gap to the leader; the running-order table shows gaps, intervals, tyres, last lap and pit stops; the lap axis marks yellow, VSC, safety-car and red-flag laps above every driver's stint bar. The selected driver is highlighted. |
 | **Lap-time prediction** (`/predict`) | Choose a target lap; optionally override the tyre compound or age. Select **Predict lap time** to see the GRU prediction, its error against the real lap, the baselines and the 5 input laps. |
 | **Strategy simulator** (`/strategy`) | Set up 2–4 plans (stops, compounds, optional pit laps; leave pit laps blank to search all). Set the pit-loss assumption and estimator. Select **Compare strategies**. **Find fastest plan** searches every dry compound order and pit lap (one- and two-stop) under the same assumptions, shows the 5 fastest, and **Add to my plans** copies the winner into the editor. Tick **Add a safety-car period** to test a what-if: choose the start lap and length, and how much of the pit loss a stop under the safety car still costs. **Simulate & save run** stores the result; saved runs can be reopened or exported as CSV. |
+| **Season review** (`/season`) | The season chosen in the top bar: drivers' and constructors' champions, full standings (points, wins, podiums, poles, DNFs), the points race for the top four, and every race's winner, podium and polesitter. Covers every round, even where lap data is missing. |
+| **Strategy trends** (`/trends`) | How the chosen season was raced, from the lap data: pit stops per race (1 / 2 / 3+), the most common compound order and first-stop timing for each race, safety-car and VSC laps, tyre usage, and teammate pace head-to-heads. |
+| **Circuit guide** (`/circuits`) | Every circuit raced since 2020 with its real layout, typical strategy, average stops, one-stop share, first-stop timing and how often a safety car or VSC came out. Search by name, city or country. Follows the next season's calendar once it is published. |
 | **Model evaluation** (`/model`) | Test-set metrics, predicted-vs-actual scatter, loss curves, error by model, race and compound, data split and dataset coverage. |
 | **About** (`/about`) | Data source, cleaning rules, model and simulator method, limitations. |
 | **Brand** (`/brand`) | Logo, icons and loader reference. |
@@ -317,7 +324,8 @@ Each data card carries a **provenance badge** so you always know where a number 
 3. **Driver comparison**: add a second driver and show the pace gap. Then **Race replay**: press Play and watch the order change through the pit stops.
 4. **Lap-time prediction**: predict a mid-race lap and compare it with the actual lap and the baselines.
 5. **Strategy simulator**: compare one-stop vs two-stop, then select **Find fastest plan**, add the winner and compare again. Move the pit-loss slider and repeat to see the answer change.
-6. **Model evaluation**: show MAE and RMSE against the baselines on unseen 2026 races.
+6. **Season review** and **Circuit guide**: the 2026 title fight, then the layout and typical strategy of next season's tracks.
+7. **Model evaluation**: show MAE and RMSE against the baselines on unseen 2026 races.
 
 A fuller script is in [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
 
@@ -335,11 +343,27 @@ everything runs offline.
 
 | Fact | Detail |
 |---|---|
-| What is fetched | Every completed Grand Prix **race** session from 2020 to 2026 (148 races as of 2026-10-12) |
+| What is fetched | Every completed Grand Prix **race** session from 2020 to 2026: 148 races, 2026 up to round 17 (Singapore) |
+| F1TV login | Since October 2026 Formula 1's timing archive refuses anonymous access, so 2026 rounds 18–23 could not be downloaded. Fetching them needs an F1TV Access (or higher) subscription and FastF1 3.9+, which adds the sign-in. The script detects the refusal and prints this explanation. Races already in `data/cache/` keep working without an account. |
 | Time | Several hours, mostly waiting: FastF1 allows 500 uncached API calls per hour, and the script pauses and resumes by itself |
 | Resumable | A manifest records each session, so re-running skips finished races. Add `--retry-failed` to retry failures. |
 | Raw cache | `data/cache/`, about 1 GB, never committed |
 | Output | `data/processed/laps.csv` (163,017 laps, about 22 MB) and `data/processed/dataset_report.json` (per-season coverage) |
+
+### Results and circuit outlines (free, no account)
+
+```bash
+.venv/Scripts/python ml/scripts/fetch_open_data.py
+```
+
+| Fact | Detail |
+|---|---|
+| Results | Race and sprint results, final standings and the next season's calendar from the [Jolpica F1 API](https://api.jolpi.ca/ergast/), for 2020–2026 (all 154 races) → `data/processed/results.json` |
+| Circuits | Outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by location → `data/processed/circuits.json` |
+| Time | A few minutes; it waits 1.5 s between requests and backs off if rate-limited |
+| When to re-run | When the next season's calendar is published, or to refresh results |
+
+Both files are small and committed, so a fresh clone has them already.
 
 Every script explains its options:
 
@@ -398,7 +422,7 @@ cd backend
 ../.venv/Scripts/python -m pytest
 ```
 
-This runs 106 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
+This runs 115 tests: unit tests for strategy rules, feature building, estimators and the ML pipeline, plus
 integration tests for every API endpoint. One test loads the real model; skip it for a faster run:
 
 ```bash
@@ -422,7 +446,7 @@ npm test
 npm run build
 ```
 
-`npm test` runs 23 Vitest tests (API client, components, driver comparison, race replay and the strategy optimiser and safety car). `npm run build`
+`npm test` runs 26 Vitest tests (API client, components, driver comparison, race replay, the strategy optimiser and safety car, season review, strategy trends and the circuit guide). `npm run build`
 type-checks and builds.
 
 No test needs internet access. The full test inventory is in [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
@@ -450,6 +474,9 @@ Base URL: `http://localhost:8000/api/v1`. Try every endpoint at <http://localhos
 | GET | `/drivers/compare?...&drivers=VER,LEC&reference=` | 2–4 driver comparison |
 | GET | `/replay?season=&event=&session=` | Running order, gaps, tyres and track state after every lap |
 | GET | `/dataset/report` | Dataset coverage report |
+| GET | `/season/review?season=` | Champions, standings, winners and the points race |
+| GET | `/trends?season=` | Stops, compound orders, SC/VSC laps, tyre usage and teammate pace |
+| GET | `/circuits` | Circuit guide and the next season's calendar |
 | POST | `/predictions/lap-time` | GRU prediction + baselines + actual lap |
 | POST | `/strategies/compare` | Compare strategy plans (`"save": true` stores the run) |
 | POST | `/strategies/optimise` | Find the fastest plan: every dry compound order x every pit lap (one- and two-stop) |
@@ -552,7 +579,7 @@ These are Mermaid diagrams; GitHub renders them directly:
 
 ## 15. Results
 
-Scores on the **held-out 2026 races**: 17 races and 13,740 lap predictions the model never saw.
+Scores on the **held-out 2026 races** (rounds 1–17, the lap data available): 13,740 lap predictions the model never saw.
 
 | Model | MAE (s) | RMSE (s) |
 |---|---|---|
@@ -581,6 +608,9 @@ Sources: `ml/artifacts/metrics.json` and `docs/results/`. The full discussion is
 | Top bar shows **Sample data** | `data/processed/laps.csv` is missing. Run the data pipeline (section 9) or ignore it for demos. |
 | Error panel says **Setup required** (503) | Model artifacts are missing. Check `ml/artifacts/model.keras` exists, or retrain (section 10). |
 | Backend takes ~30 s to start | Normal: TensorFlow and the model load once at start-up. |
+| Download fails with "No data for this session" and an F1TV message | Formula 1 now requires an F1TV Access account for its timing archive. Upgrade to FastF1 3.9+, sign in, and re-run with `--retry-failed`. |
+| Season review or circuit guide says data is unavailable | Run `ml/scripts/fetch_open_data.py` (section 9). |
+| Circuit guide is slow right after start-up | The API analyses every race once in the background (~20 s); after that it is instant. |
 | Download stops with rate-limit messages | Normal: FastF1 allows 500 calls per hour. The script waits and continues; just leave it running. |
 | Frontend can't reach the API on another port | Set `VITE_API_BASE_URL` in `frontend/.env.local` and `APEX_CORS_ORIGINS` in `backend/.env`. |
 | `npm ci` fails | Use Node 20 or newer, and delete `frontend/node_modules` before retrying. |
@@ -621,9 +651,10 @@ data, the dataset report, the trained model and metrics, and the result plots.
 ## 18. Limitations
 
 - The simulator ignores traffic, overtaking, weather changes, damage and team orders. A safety car is only an optional what-if scenario: its laps run 40 % slower and a stop inside it costs less, but the field bunching up and track position are not modelled.
-- Race replay rebuilds the order from cumulative lap times (there is no position or GPS data), fills the 1.8 % of missing lap times with the field median, and draws a schematic track, not the real circuit.
+- Race replay rebuilds the order from cumulative lap times (there is no position or GPS data) and fills the 1.8 % of missing lap times with the field median. It draws the real circuit outline, but cars are placed by time gap, not GPS position, and the start line and direction are approximate.
+- 2026 lap data stops at round 17 (F1TV login required for later rounds), so trends, replay and the model's test set cover rounds 1–17; the season review covers all 23 rounds from results data.
 - "Best plan" means best among the simulated candidates under the stated assumptions, never truly optimal.
-- 2026 is a new regulation era with only 17 races so far, so the results may shift as the season completes.
+- 2026 is a new regulation era and the test set covers 17 of its 23 races, so the results are limited evidence.
 - Tyre-compound effects are estimated across circuits and are only a rough guide.
 - Rain is not a model feature.
 - When the GRU predicts a whole race lap by lap, it under-represents fuel burn. Per-lap jumps are clamped

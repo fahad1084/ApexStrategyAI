@@ -164,7 +164,39 @@ def main(argv: list[str] | None = None) -> int:
             logging.error("%s: giving up after repeated rate limits; re-run later to resume", prefix)
 
     logging.info("done: %s; manifest: %s", counts, manifest.path)
+    if counts["failed"]:
+        explain_login_wall(sorted({t["season"] for t in targets}))
     return 1 if counts["failed"] else 0
+
+
+LIVETIMING_INDEX = "https://livetiming.formula1.com/static/{season}/Index.json"
+
+
+def explain_login_wall(seasons: list[int]) -> None:
+    """FastF1 reports a login-protected archive as "No data for this session". Probe the archive once
+    and, if it refuses anonymous access, say what is really wrong and how to fix it."""
+    import urllib.error
+    import urllib.request
+
+    import fastf1
+
+    url = LIVETIMING_INDEX.format(season=seasons[-1])
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, method="HEAD"), timeout=20)
+        return  # reachable: the failures have another cause (see the manifest)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (401, 403):
+            return
+    except OSError:
+        logging.error("Could not reach the F1 timing archive (%s); check the network connection.", url)
+        return
+    version = tuple(int(p) for p in fastf1.__version__.split(".")[:2] if p.isdigit())
+    logging.error(
+        "The F1 timing archive refused anonymous access (HTTP 401/403). Since October 2026 Formula 1 requires "
+        "an F1TV Access (or higher) account to download timing data; FastF1 reports this as 'No data for this "
+        "session'. To fetch these sessions: %sthen sign in with FastF1 (see its docs, 'F1TV account') and re-run "
+        "with --retry-failed. Sessions already in the cache (data/cache) still load without an account.",
+        "" if version >= (3, 9) else f"upgrade FastF1 (installed {fastf1.__version__}; 3.9+ supports the login), ")
 
 
 if __name__ == "__main__":

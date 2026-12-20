@@ -1,6 +1,6 @@
 # ApexStrategy AI — Formula 1 Race Strategy Simulator
 
-A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap, predict lap times with a **GRU neural network**, and simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs).
+A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap on the real circuit layout, predict lap times with a **GRU neural network**, simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs), and look back on whole seasons: **season review**, **strategy trends** and a **circuit guide**.
 
 > **Disclaimer.** Independent, non-commercial project using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
 
@@ -8,7 +8,7 @@ A web app that lets you explore historical F1 lap data, compare 2–4 drivers in
 |---|---|
 | Backend | Python 3.12 · FastAPI · Pydantic v2 · SQLAlchemy 2 / SQLite |
 | Deep learning | TensorFlow 2.21 / Keras 3 (GRU), scikit-learn baselines |
-| Data | FastF1 3.8 — all 148 completed races 2020–2026 (163,017 laps), cached locally |
+| Data | FastF1 — 148 races 2020 to 2026 round 17 (163,017 laps), cached locally · Jolpica F1 API — results 2020–2026 (all 154 races) · bacinger/f1-circuits — 32 circuit outlines |
 | Frontend | React 19 · TypeScript · Vite · Recharts |
 
 ## Results at a glance (held-out 2026 races: 17 races, 13,740 lap predictions)
@@ -63,12 +63,21 @@ The processed dataset can be rebuilt from scratch (network needed once; afterwar
 .venv/Scripts/python ml/scripts/download_data.py --seasons 2020-2026 --out-dir data/expanded/interim
 .venv/Scripts/python ml/scripts/prepare_dataset.py --in-dir data/expanded/interim --out data/processed/laps.csv
 ```
-- Only completed main **race** sessions from FastF1's schedule are fetched (no sprints/testing). 148 races as of 2026-10-12.
+- Only completed main **race** sessions from FastF1's schedule are fetched (no sprints/testing). 148 races: 2020–2025 complete, 2026 up to round 17 (Singapore).
+- **F1TV account now required for new downloads.** Since October 2026 Formula 1's timing archive refuses anonymous access, so 2026 rounds 18–23 are not in the lap data. Fetching them needs an F1TV Access (or higher) subscription and FastF1 3.9+ (which adds the sign-in); the script detects the refusal and says so. Sessions already in `data/cache/` keep working without an account.
 - **Resumable:** a manifest (`download_manifest.json`) records every session; re-running skips exported sessions. `--retry-failed` retries recorded failures; incomplete loads (e.g. weather or race-control messages missing after a network glitch) are rejected rather than stored.
 - **Rate limits:** FastF1 allows 500 uncached API calls per hour; the script waits and retries (`--rate-limit-wait`, default 900 s) instead of stopping. A full fresh download takes several hours of mostly waiting.
 - Raw FastF1 responses are cached in `data/cache/` (≈ 1 GB for 2020–2026; gitignored, never commit).
 - Output: `data/processed/laps.csv` (163,017 laps, ~22 MB, gitignored) and `data/processed/dataset_report.json` (committed: per-season coverage, exclusions, missing values, schema checks).
 - The original 17-race selection is still available: `download_data.py` without `--seasons`. `--write-sample` refreshes `data/sample/sample_laps.csv` (real subset: 2023 Bahrain GP, 6 drivers).
+
+### Results and circuit outlines (free, no account)
+```bash
+.venv/Scripts/python ml/scripts/fetch_open_data.py            # default: seasons 2020-2026
+```
+- Race and sprint results, final standings and the next season's calendar from the [Jolpica F1 API](https://api.jolpi.ca/ergast/) (the community successor of Ergast) → `data/processed/results.json` (~570 KB, committed). This covers every 2026 round, including those missing from the lap data.
+- Circuit outlines from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) (MIT licence), matched to each race by the circuit's coordinates → `data/processed/circuits.json` (~70 KB, committed). The start/finish point and direction of travel are approximate.
+- Polite by default (1.5 s between requests) and backs off on HTTP 429. Re-run it once the next season's calendar is published; the circuit guide then follows that calendar.
 
 Per-season coverage, rules and schema: [docs/DATASET.md](docs/DATASET.md).
 
@@ -119,8 +128,11 @@ Configuration options: [.env.example](.env.example). No secrets are needed.
 | GET | `/drivers?season=&event=&session=` | drivers with lap / valid-lap counts |
 | GET | `/laps?season=&event=&session=&driver=&limit=&offset=` | laps (validity, exclusion reason, prediction eligibility), stints, summary |
 | GET | `/drivers/compare?season=&event=&session=&drivers=VER,LEC&reference=` | 2–4 drivers: aligned laps, statistics (representative laps only), stints, completed pit stops, pace delta vs reference (positive = slower), SC/VSC laps, data-gap warnings |
-| GET | `/replay?season=&event=&session=` | race replay: running order, gaps, tyres and pit flags after every lap (rebuilt from cumulative lap times) and the track state (green/yellow/VSC/SC/red) per lap |
+| GET | `/replay?season=&event=&session=` | race replay: running order, gaps, tyres and pit flags after every lap (rebuilt from cumulative lap times), the track state (green/yellow/VSC/SC/red) per lap, and the circuit outline when available |
 | GET | `/dataset/report` | processed-dataset report (per-season coverage, exclusions, missing values) |
+| GET | `/season/review?season=` | champions, driver and constructor standings, every race's winner, podium and pole, and the points race (results data) |
+| GET | `/trends?season=` | how a season was raced: stops per race, compound orders, first-stop timing, SC/VSC laps, tyre usage, teammate pace (lap data) |
+| GET | `/circuits` | circuit guide: outline and race profile of every circuit in the data, plus the next season's calendar once published |
 | POST | `/predictions/lap-time` | GRU prediction + labelled baselines + retrospective actual |
 | POST | `/strategies/compare` | compare plans (`save: true` persists the run) |
 | POST | `/strategies/optimise` | find the fastest plan (both strategy endpoints accept an optional `safety_car` scenario: `{start_lap, laps, pit_loss_factor}`): searches every dry compound order and pit lap for one- and two-stop plans; returns the fastest orders in the same shape as `/compare` plus the search size |
@@ -141,24 +153,25 @@ curl -X POST http://localhost:8000/api/v1/strategies/compare -H "Content-Type: a
 ## 6. Tests and quality checks
 ```bash
 cd backend
-../.venv/Scripts/python -m pytest                     # 106 tests; add -m "not model" to skip the real-model smoke test
+../.venv/Scripts/python -m pytest                     # 115 tests; add -m "not model" to skip the real-model smoke test
 ../.venv/Scripts/ruff check --config pyproject.toml . ../ml
 cd ../frontend
-npm test                                              # Vitest, 23 tests
+npm test                                              # Vitest, 26 tests
 npm run build                                         # type-check + production build
 ```
 No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
-### Verification (last run on the development machine, 2026-10-12)
+### Verification (last run on the development machine, 2026-12-20)
 | Command | Result |
 |---|---|
-| `pytest` (backend, incl. real-model smoke test) | 106 passed |
+| `pytest` (backend, incl. real-model smoke test) | 115 passed |
 | `ruff check` (backend + ml) | all checks passed |
-| `npm test` (frontend) | 23 passed |
+| `npm test` (frontend) | 26 passed |
 | `npm run build` | succeeded |
-| `download_data.py --seasons 2020-2026` | 148/148 races; 3 transient network failures recovered with `--retry-failed`; 0 final failures |
+| `download_data.py --seasons 2020-2026` | 148 races (to 2026 round 17); 2026 rounds 18–23 refused by the F1 timing archive without an F1TV login |
+| `fetch_open_data.py` | results for all 154 races 2020–2026; 32/32 circuits matched to an outline |
 | `train_model.py` + `evaluate_model.py` + `compare_models.py` | completed; metrics above; all leakage checks passed |
-| Manual browser check of all screens incl. driver comparison, save/reopen/CSV and 375 px width | done |
+| Manual browser check of all screens incl. season review, trends, circuit guide, replay map and 375 px width | done |
 
 ## 7. Project structure
 ```
@@ -166,11 +179,11 @@ backend/app/        api/ (routers, errors) · schemas/ (DTOs) · services/ (use 
                     data/ (schema, cleaning, adapters) · ml/ (feature contract, loader, predictor, estimators)
                     repositories/ (SQLite) · core/ (config, container, logging) · factory.py · main.py
 backend/tests/      unit/ · integration/
-ml/scripts/         download_data · prepare_dataset · train_model · evaluate_model · compare_models (CLI, --help)
+ml/scripts/         download_data · fetch_open_data · prepare_dataset · train_model · evaluate_model · compare_models (CLI, --help)
 ml/src/             dataset · features · model · train · evaluate · degradation · quality · compare
 ml/artifacts/       trained model + metrics (small, committed)
 frontend/src/       api/ · components/ · hooks/ · pages/ · types/ · utils/ · test/
-data/               sample/ (committed) · processed/ (report committed, CSV ignored) · expanded/ + interim/ + cache/ (gitignored)
+data/               sample/ (committed) · processed/ (report, results.json, circuits.json committed; CSV ignored) · expanded/ + interim/ + cache/ (gitignored)
 docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · DEMO_SCRIPT
                     architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
 ```
@@ -186,15 +199,16 @@ git log --oneline
 ```
 To publish, create an empty repository on GitHub, then `git remote add origin <url>` and `git push -u origin main` — this is deliberately left to the team.
 
-**Tracked:** source, `requirements.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
+**Tracked:** source, `requirements.txt`, `frontend/package-lock.json`, docs/UML/ADRs, `data/sample/` (small real sample), `data/processed/dataset_report.json`, `results.json` and `circuits.json`, small model artifacts in `ml/artifacts/` (`model.keras` 119 KB, JSON metadata/metrics, `test_predictions.csv` 1.2 MB) and plots/comparison reports in `docs/results/`.
 **Ignored** (see `.gitignore`): `.venv/`, `node_modules/`, build output, `data/cache/` (FastF1 raw cache), `data/interim/`, `data/processed/*.csv`, `data/expanded/`, SQLite `*.db`, pickled `*.joblib` baselines (regenerated by `train_model.py`), candidate artifact folders (`ml/artifacts_*/`, `ml/eval_*/`), logs, `.env*` (except `.env.example`), editor/OS files.
 
 A clean clone therefore runs on the bundled sample data with the committed model; run the data steps in §2 to rebuild the full dataset. `evaluate_model.py` needs `baseline_gbr.joblib`, so re-run `train_model.py` before re-evaluating.
 
 ## 9. Limitations
 - No traffic, overtaking, weather changes, damage or team orders in the simulator. A safety car can be added as a what-if scenario (slower laps and a cheaper stop inside the window); bunching of the field and track position are not modelled.
-- Race replay rebuilds the running order from cumulative lap times (no position or GPS data) and shows a schematic track, not the real circuit layout.
-- The 2026 test set covers only the 17 races run so far in a new regulation era; one season of a new era is limited evidence, and results may shift as the season completes.
+- Race replay rebuilds the running order from cumulative lap times (no position or GPS data). It draws the real circuit outline, but cars are placed by time gap, not GPS position, and the start line and direction are approximate.
+- 2026 lap data stops at round 17, so the 2026 model test set, strategy trends and replay cover rounds 1–17 only; season review covers all 23 rounds from results data.
+- The 2026 test set covers rounds 1–17 of a new regulation era; one partial season of a new era is limited evidence.
 - The expanded model's improvement over the original is small (≈ 2 % MAE); on RMSE it ties gradient boosting.
 - Tyre-compound effects in the degradation model are estimated across circuits; dry offsets differ by < 0.1 s and are only a rough guide. Wet races are included but rain is not a model feature.
 - The served dataset is ~22 MB in memory; API start-up takes ~9 s plus TensorFlow model loading.
@@ -209,10 +223,12 @@ A clean clone therefore runs on the bundled sample data with the committed model
 | UI: "Cannot reach the ApexStrategy API" | Start the backend; wait for "Application startup complete" (TensorFlow loads first). |
 | UI: "Setup required … model artifacts missing" | Run `train_model.py` then `evaluate_model.py`, restart the API. |
 | UI shows **SAMPLE DATA** | `data/processed/laps.csv` is missing — run the data steps in §2. |
-| `download_data.py` fails for a race | Network or FastF1 outage; re-run later — completed sessions are skipped and cached. |
+| `download_data.py` fails with "No data for this session" | If the log ends with the F1TV message, the timing archive needs an F1TV Access account (FastF1 3.9+ sign-in). Otherwise it is a network or FastF1 outage: re-run later with `--retry-failed`; completed sessions are skipped. |
+| Season review / circuit guide: "data unavailable" | Run `ml/scripts/fetch_open_data.py` (§2). |
+| Circuit guide is slow right after start-up | It analyses every race once in the background (~20 s); later requests are instant. |
 | "Model feature order does not match code" | Artifacts are from an older feature contract — retrain. |
 | CORS error with a different frontend port | Set `APEX_CORS_ORIGINS='["http://localhost:PORT"]'`. |
 | TensorFlow warns about GPU on Windows | Expected; CPU is sufficient for this model. |
 
 ## 11. Data source and attribution
-Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility.
+Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility. Race results, standings and calendars come from the [Jolpica F1 API](https://api.jolpi.ca/ergast/). Circuit outlines come from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT licence.

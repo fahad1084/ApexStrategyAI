@@ -147,3 +147,28 @@ def test_download_manifest_persists_and_resumes(tmp_path: Path):
     assert again.entries["2026-01-R"]["laps"] == 900 and again.entries["2026-02-R"]["status"] == "failed"
     assert json.loads((tmp_path / "m.json").read_text())["summary"] == {"ok": 1, "failed": 1}
     assert mod.slug("São Paulo Grand Prix") == "s_o_paulo_grand_prix"
+
+
+def test_login_wall_is_explained(monkeypatch, caplog):
+    import urllib.error
+    import urllib.request
+
+    mod = _load_download_script()
+
+    def refuse(req, timeout=0):
+        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+    with caplog.at_level("ERROR"):
+        mod.explain_login_wall([2026])
+    assert "F1TV" in caplog.text and "--retry-failed" in caplog.text
+
+
+def test_reachable_archive_adds_no_login_message(monkeypatch, caplog):
+    import urllib.request
+
+    mod = _load_download_script()
+    monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=0: None)
+    with caplog.at_level("ERROR"):
+        mod.explain_login_wall([2026])
+    assert "F1TV" not in caplog.text
