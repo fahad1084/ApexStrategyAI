@@ -17,9 +17,9 @@ import type { Lap, PlanResult, TestPredictions, TrainingHistory } from "../types
 import { formatLapTime, formatLapTimeAxis } from "../utils/format";
 import { prefersReducedMotion, seriesColor, tokenColor } from "../utils/tokens";
 
-/* Shared chart styling (docs/ui-handoff §4 "Charts"). All colours come from tokens. */
+/* Shared chart styling. All colours come from tokens. */
 
-export const AXIS_TOKEN = "--ink2";
+const AXIS_TOKEN = "--ink2";
 export const GRID_TOKEN = "--line";
 
 export function axisProps() {
@@ -62,7 +62,7 @@ export function ChartFrame({ label, legend, children }: { label: string; legend?
   );
 }
 
-export interface LegendItem {
+interface LegendItem {
   label: string;
   color: string;
   kind?: "line" | "dash" | "dot" | "hollow";

@@ -4,7 +4,7 @@ import type { ApiError } from "../api/client";
 import type { DataSource, DriverInfo, EventInfo, SessionInfo } from "../types/api";
 import { useApi } from "./useApi";
 
-export interface Selection {
+interface Selection {
   season: number | null;
   event: string | null;
   session: string | null;

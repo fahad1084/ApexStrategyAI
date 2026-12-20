@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 
-export type Outline = [number, number][];
+type Outline = [number, number][];
 
 const PAD = 0.06; // margin around the outline, in unit-box coordinates
 

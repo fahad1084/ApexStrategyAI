@@ -58,6 +58,3 @@ class OpenDataStore:
             return None
         c = self.circuits["circuits"].get(circuit_id)
         return None if c is None else {"circuit_id": circuit_id, **c}
-
-    def has_circuits(self) -> bool:
-        return self._circuits_path.exists()

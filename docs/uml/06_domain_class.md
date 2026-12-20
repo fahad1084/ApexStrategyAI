@@ -4,29 +4,6 @@ Main entities from `backend/app/domain/entities.py` plus the key ports and servi
 
 ```mermaid
 classDiagram
-    class Race {
-        +int season
-        +int? round
-        +str event_name
-        +str? event_date
-    }
-    class Session {
-        +Race race
-        +str session_name
-        +int total_laps
-    }
-    class LapRecord {
-        +str driver_code
-        +int lap_number
-        +float? lap_time_seconds
-        +int? stint_number
-        +str? compound
-        +float? tyre_life
-        +bool? pit_in
-        +bool? pit_out
-        +bool is_valid
-        +str? exclusion_reason
-    }
     class PredictionResult {
         +float predicted_lap_time_seconds
         +str model_version
@@ -116,8 +93,6 @@ classDiagram
         +predict(...) PredictionResult
     }
 
-    Session "1" *-- "1" Race
-    Session "1" o-- "*" LapRecord : laps
     StrategyEvaluation "1" *-- "1" StrategyPlan
     StrategyEvaluation "1" *-- "1..3" Stint
     StrategyRun ..> StrategyEvaluation : serialised result
@@ -134,7 +109,6 @@ classDiagram
     StrategyService ..> SimulationContext : builds
     StrategyService ..> StrategyEvaluation : ranks
     ComparisonService --> RaceDataSource
-    ComparisonService ..> LapRecord : aligns by lap number
     PredictionService --> RaceDataSource
     PredictionService --> LapTimePredictor
     PredictionService ..> PredictionResult : returns

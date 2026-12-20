@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, toApiError } from "../api/client";
 
-export interface AsyncState<T> {
+interface AsyncState<T> {
   data: T | null;
   error: ApiError | null;
   loading: boolean;

@@ -3,7 +3,7 @@ import type { Stint } from "../types/api";
 
 /* ── Card & data provenance ─────────────────────────────────────────── */
 
-export type Provenance = "actual" | "predicted" | "simulated";
+type Provenance = "actual" | "predicted" | "simulated";
 
 const BADGE: Record<Provenance, { cls: string; text: string }> = {
   actual: { cls: "act", text: "Actual" },
@@ -12,7 +12,7 @@ const BADGE: Record<Provenance, { cls: string; text: string }> = {
 };
 
 /** Marks where the numbers in a panel come from. Shape and text, not just colour. */
-export function ProvenanceBadge({ kind }: { kind: Provenance }) {
+function ProvenanceBadge({ kind }: { kind: Provenance }) {
   const b = BADGE[kind];
   return (
     <span className={`badge ${b.cls}`} title={`${b.text} data`}>
@@ -82,7 +82,7 @@ export function StatStrip({ items, columns }: {
 const LETTER: Record<string, string> = { SOFT: "S", MEDIUM: "M", HARD: "H", INTERMEDIATE: "I", WET: "W" };
 const NAME: Record<string, string> = { SOFT: "Soft", MEDIUM: "Medium", HARD: "Hard", INTERMEDIATE: "Intermediate", WET: "Wet" };
 
-export function compoundLetter(compound: string | null | undefined): string {
+function compoundLetter(compound: string | null | undefined): string {
   return compound ? (LETTER[compound] ?? "?") : "?";
 }
 

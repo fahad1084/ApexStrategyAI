@@ -105,7 +105,7 @@ Per-season coverage, rules and schema: [docs/DATASET.md](docs/DATASET.md).
 - The API serves `model.onnx` with ONNX Runtime (no TensorFlow needed to run it); `export_onnx.py` writes it from `model.keras` and fails if the two disagree by more than 1e-4. A test (`test_onnx_model_matches_keras_model`) checks the same on real laps.
 - Split: whole races, chronological (train < validation < test). `compare_models.py` checks disjointness, ordering and that no test race was used in training; it exits non-zero if a leakage check fails.
 - Artifacts: `model.keras` (+ `model.onnx` for serving), `preprocessing.json` (feature order + scaler fitted on train), `metadata.json` (version, races, split rule, hyperparameters), `history.json`, `split.json`, `degradation.json`, `baseline_gbr.joblib`, then `metrics.json` and `test_predictions.csv`.
-- Plots: `docs/results/*.png` (current model); `docs/results/original_17race/` and `docs/results/original_on_2026/` keep the original model's plots.
+- Plots: `docs/results/*.png` (current model); `docs/results/original_17race/` and `docs/results/original_on_2026/` keep the original model's metrics.
 - Training on 84k sequences takes ~6 minutes on a laptop CPU (27 epochs, ~10 s/epoch, early stopping).
 
 ## 4. Running the app
@@ -132,7 +132,7 @@ Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API ima
 
 ### Deployment
 - **Vercel (UI + API on one domain, free Hobby plan).** Import the repository with the root directory left at the repository root; [vercel.json](vercel.json) does the rest. It builds the UI with `VITE_API_BASE_URL=/api/v1`, serves `frontend/dist`, and sends `/api/*`, `/docs` and `/openapi.json` to [api/index.py](api/index.py), a Python function running the FastAPI app with `requirements.txt` only (~280 MB installed, inside Vercel's 500 MB limit for Python). No CORS setup is needed because the UI and API share the domain. Saved strategy runs live in SQLite under `/tmp` of one function instance, so they are short-lived there.
-- **Any Docker host.** On every push to `main`, CI publishes the tested API image (~560 MB, ~100 MB of memory at rest) to `ghcr.io/fahad1084/apexstrategy-api`. Run it with port `8000`, health check `/api/v1/health` and `APEX_CORS_ORIGINS` set to the UI's address, e.g. `["https://your-ui.example"]`; build the UI with `VITE_API_BASE_URL` pointing at it. [deploy/huggingface-space/](deploy/huggingface-space/) is a ready Hugging Face Space (Docker Spaces need a PRO plan) that also adds the full `laps.csv` if you upload it.
+- **Any Docker host.** On every push to `main`, CI publishes the tested API image (~560 MB, ~100 MB of memory at rest) to `ghcr.io/fahad1084/apexstrategy-api`. Run it with port `8000`, health check `/api/v1/health` and `APEX_CORS_ORIGINS` set to the UI's address, e.g. `["https://your-ui.example"]`; build the UI with `VITE_API_BASE_URL` pointing at it.
 
 ### Offline demo
 Everything runs without network once `data/processed/laps.csv` and `ml/artifacts/` exist. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
@@ -215,7 +215,6 @@ docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN 
 .github/workflows/  ci.yml (lint, tests, build, Docker images)
 backend/Dockerfile · frontend/Dockerfile + nginx.conf · docker-compose.yml
 api/index.py · vercel.json        Vercel deployment (UI + API as a Python function)
-deploy/huggingface-space/         Dockerfile + README for an optional Hugging Face Space (API hosting)
 ```
 
 ## 8. Repository contents

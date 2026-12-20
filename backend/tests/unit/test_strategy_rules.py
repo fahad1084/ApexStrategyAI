@@ -11,7 +11,6 @@ from app.domain.strategy_rules import (
     plan_time,
     rank_evaluations,
     split_stints,
-    total_time,
     validate_compounds,
     validate_pit_laps,
     validate_safety_car,
@@ -78,10 +77,11 @@ def test_per_lap_assignment_resets_tyre_age():
 
 
 def test_pit_loss_arithmetic():
-    driving, pit, total = total_time([90.0, 91.0, 92.0], stops=2, pit_loss_seconds=21.5)
+    plan = StrategyPlan("B", ("SOFT", "MEDIUM", "HARD"), (2, 3))
+    _, driving, pit, total, _ = plan_time([90.0, 91.0, 92.0], 2, plan, pit_loss_seconds=21.5)
     assert driving == 273.0 and pit == 43.0 and total == 316.0
     with pytest.raises(ValidationError):
-        total_time([90.0], 1, -1)
+        plan_time([90.0], 2, plan, -1)
 
 
 def _ev(name: str, total: float, pits: tuple[int, ...]) -> StrategyEvaluation:
@@ -111,11 +111,11 @@ def test_compound_sequences_follow_the_dry_compound_rule():
     assert all(len(set(seq)) >= 2 for seq in one + two)
 
 
-def test_plan_time_without_safety_car_matches_total_time():
+def test_plan_time_without_safety_car_is_laps_plus_pit_loss():
     plan = StrategyPlan("A", ("MEDIUM", "HARD"), (20,))
     times = [90.0] * 49  # laps 2..50
     _, driving, pit, total, under = plan_time(times, 2, plan, 22.0)
-    assert (driving, pit, total) == total_time(times, 1, 22.0) and under == 0
+    assert (driving, pit, total) == (4410.0, 22.0, 4432.0) and under == 0
 
 
 def test_safety_car_slows_its_laps_and_discounts_stops_inside_it():

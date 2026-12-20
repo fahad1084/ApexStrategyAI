@@ -26,7 +26,7 @@ COPY ml/artifacts ml/artifacts
 # Committed sample + results/circuits; data/processed/laps.csv is included if it exists locally.
 COPY data data
 
-# UID 1000 matches hosts that run containers as user 1000 (e.g. Hugging Face Spaces).
+# UID 1000 matches hosts that run containers as user 1000.
 RUN useradd --create-home --uid 1000 apex \
     && mkdir -p /app/db \
     && chown -R apex /app/db /app/data

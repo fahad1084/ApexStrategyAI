@@ -19,7 +19,7 @@ export function tokenColor(name: string): string {
   return value || "currentColor";
 }
 
-export const SERIES_TOKENS = ["--c1", "--c2", "--c3", "--c4"] as const;
+const SERIES_TOKENS = ["--c1", "--c2", "--c3", "--c4"] as const;
 
 /** Series colour by slot (drivers, plans), fixed order. */
 export function seriesColor(slot: number): string {

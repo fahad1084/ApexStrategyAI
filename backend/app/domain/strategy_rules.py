@@ -94,15 +94,6 @@ def per_lap_assignment(plan: StrategyPlan, total_laps: int) -> tuple[list[str], 
     return compounds, tyre_life, stint_no
 
 
-def total_time(lap_times: Sequence[float], stops: int, pit_loss_seconds: float) -> tuple[float, float, float]:
-    """Return (driving time, total pit loss, total) in seconds."""
-    if pit_loss_seconds < 0:
-        raise ValidationError("Pit loss cannot be negative")
-    driving = float(sum(lap_times))
-    pit = float(stops * pit_loss_seconds)
-    return driving, pit, driving + pit
-
-
 MAX_SAFETY_CAR_LAPS = 15
 
 
@@ -125,7 +116,8 @@ def plan_time(lap_times: Sequence[float], first_lap: int, plan: StrategyPlan, pi
 
     Returns (lap times, driving time, total pit loss, total, stops under the safety car).
     Laps in the window are slowed by ``lap_time_factor``; a stop whose in-lap is in the window
-    costs ``pit_loss_factor`` x the pit loss. Without a safety car this equals ``total_time``.
+    costs ``pit_loss_factor`` x the pit loss. Without a safety car, total = sum of lap times
+    + stops x pit loss.
     """
     if pit_loss_seconds < 0:
         raise ValidationError("Pit loss cannot be negative")

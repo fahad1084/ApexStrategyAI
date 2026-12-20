@@ -1,9 +1,9 @@
-/** "Circuit A" logo, loader and lockups — exact geometry from docs/ui-handoff/UI_MIGRATION.md §7. */
+/** "Circuit A" logo, loader and lockups. */
 import { useEffect, useState } from "react";
 import { prefersReducedMotion } from "../utils/tokens";
 
 /** Circuit path; starts at the start line. */
-export const LP = "M60 91L36 101C24 106 13 98 19 84L41 35C45 25 51 18 60 18C69 18 75 25 79 35L101 84C107 98 96 106 84 101Z";
+const LP = "M60 91L36 101C24 106 13 98 19 84L41 35C45 25 51 18 60 18C69 18 75 25 79 35L101 84C107 98 96 106 84 101Z";
 
 /** Gradient definition, rendered once in the app shell. */
 export function LogoDefs() {

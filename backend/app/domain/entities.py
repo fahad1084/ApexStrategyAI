@@ -7,35 +7,6 @@ from datetime import datetime
 
 
 @dataclass(frozen=True)
-class Race:
-    season: int
-    round: int | None
-    event_name: str
-    event_date: str | None
-
-
-@dataclass(frozen=True)
-class Session:
-    race: Race
-    session_name: str
-    total_laps: int
-
-
-@dataclass(frozen=True)
-class LapRecord:
-    driver_code: str
-    lap_number: int
-    lap_time_seconds: float | None
-    stint_number: int | None
-    compound: str | None
-    tyre_life: float | None
-    pit_in: bool | None
-    pit_out: bool | None
-    is_valid: bool
-    exclusion_reason: str | None
-
-
-@dataclass(frozen=True)
 class PredictionResult:
     predicted_lap_time_seconds: float
     model_version: str

@@ -1,4 +1,4 @@
-/* Podium theme — the single source of colour, type and shape tokens (docs/ui-handoff/UI_MIGRATION.md §2).
+/* Podium theme — the single source of colour, type and shape tokens.
    Never hard-code a colour in a component: use these variables, or tokenColor() for SVG attributes. */
 :root {
   color-scheme: dark;

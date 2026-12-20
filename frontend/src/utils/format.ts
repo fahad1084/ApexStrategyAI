@@ -46,5 +46,3 @@ export const EXCLUSION_LABELS: Record<string, string> = {
   inaccurate: "Inaccurate timing",
   slow_outlier: "Slow outlier (>107%)",
 };
-
-export const DRY_COMPOUNDS = ["SOFT", "MEDIUM", "HARD"];

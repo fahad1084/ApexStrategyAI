@@ -21,10 +21,6 @@ class SampleSet:
     def __len__(self) -> int:
         return len(self.targets)
 
-    def subset(self, mask: np.ndarray) -> SampleSet:
-        return SampleSet(self.seqs[mask], self.ctxs[mask], self.targets[mask],
-                         self.meta[mask].reset_index(drop=True))
-
 
 def build_samples(laps: pd.DataFrame) -> SampleSet:
     """Build one sample per valid target lap that has SEQ_LEN valid prior laps."""

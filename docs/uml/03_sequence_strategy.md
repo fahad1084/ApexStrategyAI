@@ -28,7 +28,7 @@ sequenceDiagram
         S->>E: estimate(plans[N], ctx)
         Note over E: Neural: batch rollout, 1 model call per lap for all N candidates
         E-->>S: lap_times[N, laps 2..total] + warnings
-        S->>RULES: total_time() per candidate, rank_evaluations()
+        S->>RULES: plan_time() per candidate, rank_evaluations()
     end
     S->>RULES: rank_evaluations(best of each plan)
     S-->>R: comparison dict (plans, assumptions, warnings, historical reference)

@@ -684,4 +684,3 @@ data, the dataset report, the trained model and metrics, and the result plots.
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | Step-by-step demo |
 | [docs/architecture-decisions/](docs/architecture-decisions/) | ADR-001 to ADR-005 |
 | [docs/uml/](docs/uml/) | Seven UML diagrams |
-| [docs/ui-handoff/MIGRATION_REPORT.md](docs/ui-handoff/MIGRATION_REPORT.md) | UI redesign report |
