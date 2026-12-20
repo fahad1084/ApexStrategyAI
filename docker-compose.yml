@@ -1,0 +1,28 @@
+# Run the whole app: docker compose up --build
+#   Web UI: http://localhost:8080    API: http://localhost:8000/api/v1 (docs at /docs)
+services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      APEX_CORS_ORIGINS: '["http://localhost:8080"]'
+    volumes:
+      - apex-db:/app/db
+    restart: unless-stopped
+
+  web:
+    build:
+      context: frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:8000/api/v1
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  apex-db:

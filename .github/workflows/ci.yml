@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (ruff + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint (ruff)
+        working-directory: backend
+        run: ruff check --config pyproject.toml . ../ml
+
+      - name: Test (pytest, incl. real-model smoke test)
+        working-directory: backend
+        run: pytest
+
+  frontend:
+    name: Frontend (Vitest + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm test
+      - name: Type-check and build
+        run: npm run build
+
+  docker:
+    name: Docker images (build + API smoke test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build API image
+        run: docker build -f backend/Dockerfile -t apexstrategy-api .
+
+      - name: Build web image
+        run: docker build -t apexstrategy-web frontend
+
+      - name: Start API and wait for /health
+        run: |
+          docker run -d --name api -p 8000:8000 apexstrategy-api
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8000/api/v1/health; then echo; exit 0; fi
+            sleep 3
+          done
+          echo "API did not become healthy in time"; docker logs api; exit 1

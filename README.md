@@ -1,5 +1,7 @@
 # ApexStrategy AI — Formula 1 Race Strategy Simulator
 
+[![CI](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml/badge.svg)](https://github.com/fahad1084/ApexStrategyAI/actions/workflows/ci.yml) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
+
 A web app that lets you explore historical F1 lap data, compare 2–4 drivers in a race, replay a race lap by lap on the real circuit layout, predict lap times with a **GRU neural network**, simulate **pit strategies** (including a fastest-plan search and safety-car what-ifs), and look back on whole seasons: **season review**, **strategy trends** and a **circuit guide**.
 
 > **Disclaimer.** Independent, non-commercial project using historical timing data. Not affiliated with Formula 1, the FIA or any team. Predicted lap times and simulated strategies are estimates — traffic and weather changes are not modelled, and safety cars only as an optional what-if scenario — and are not team recommendations.
@@ -114,6 +116,13 @@ Open http://localhost:5173. Swagger/OpenAPI: http://localhost:8000/docs.
 
 Production build of the frontend: `npm run build` (output in `frontend/dist/`, preview with `npm run preview`).
 
+### With Docker
+No Python or Node install needed — only Docker:
+```bash
+docker compose up --build
+```
+Open http://localhost:8080 (UI) or http://localhost:8000/docs (API). The API image contains the committed model and sample data, plus `data/processed/laps.csv` if it exists when you build; saved strategy runs live in the `apex-db` volume. To point the UI at another API, rebuild the web image with `--build-arg VITE_API_BASE_URL=https://your-api/api/v1` and set `APEX_CORS_ORIGINS` on the API to the UI's address.
+
 ### Offline demo
 Everything runs without network once `data/processed/laps.csv` and `ml/artifacts/` exist. If the processed data is missing, the API automatically serves the bundled sample (labelled **SAMPLE DATA** in the UI). Force it with:
 ```bash
@@ -165,6 +174,8 @@ npm run build                                         # type-check + production 
 ```
 No test needs network access. Test inventory: [docs/TEST_PLAN.md](docs/TEST_PLAN.md).
 
+**CI:** [GitHub Actions](.github/workflows/ci.yml) runs ruff, pytest, Vitest and the frontend build on every push and pull request, then builds both Docker images and checks that the API container answers `/health`.
+
 ### Verification (last run on the development machine, 2026-12-20)
 | Command | Result |
 |---|---|
@@ -190,6 +201,8 @@ frontend/src/       api/ · components/ · hooks/ · pages/ · types/ · utils/ 
 data/               sample/ (committed) · processed/ (report, results.json, circuits.json committed; CSV ignored) · expanded/ + interim/ + cache/ (gitignored)
 docs/               ARCHITECTURE · DATASET · IMPLEMENTATION_PLAN · TEST_PLAN · DEMO_SCRIPT
                     architecture-decisions/ (ADR-001…005) · uml/ (7 Mermaid diagrams) · results/ (plots, model comparison)
+.github/workflows/  ci.yml (lint, tests, build, Docker images)
+backend/Dockerfile · frontend/Dockerfile + nginx.conf · docker-compose.yml
 ```
 
 ## 8. Repository contents
@@ -228,3 +241,6 @@ A clean clone therefore runs on the bundled sample data with the committed model
 
 ## 11. Data source and attribution
 Timing data originates from the Formula 1 live-timing archive and is accessed through the open-source [FastF1](https://docs.fastf1.dev/) package with its local cache. Data © Formula One World Championship Limited; used here for non-commercial purposes. Raw caches are not redistributed in this repository; the committed processed/sample CSVs are small lap-level extracts for reproducibility. Race results, standings and calendars come from the [Jolpica F1 API](https://api.jolpi.ca/ergast/). Circuit outlines come from [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT licence.
+
+## 12. Licence
+The source code is released under the [MIT licence](LICENSE). The licence covers the code only: the timing data, results and circuit outlines described in §11 belong to their owners and keep their own terms.

@@ -1,0 +1,26 @@
+# Build context for backend/Dockerfile (repository root).
+.git
+.github
+.venv
+venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+.ruff_cache
+frontend
+docs
+
+# Large or regenerable data (see .gitignore)
+data/cache
+data/interim
+data/expanded
+*.db
+*.sqlite
+*.sqlite3
+ml/artifacts_*
+ml/eval_*
+
+# Secrets / local config
+.env
+.env.*
+!.env.example
