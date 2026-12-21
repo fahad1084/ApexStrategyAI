@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --prefix frontend",
-  "buildCommand": "VITE_API_BASE_URL=/api/v1 npm run build --prefix frontend",
+  "buildCommand": "VITE_API_BASE_URL=/api/v1 VITE_VERCEL_ANALYTICS=1 npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/index.py": {
